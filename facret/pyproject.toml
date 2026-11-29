@@ -11,7 +11,6 @@ package-mode = false
 python = ">=3.11"
 flet = ">=0.28.3,<0.29.0"
 flet-desktop = ">=0.28.3,<0.29.0"
-pdf2image = ">=1.17.0,<2.0.0"
 pywin32 = "^311"
 pymongo = "^4.9"
 playwright = "^1.65.2"

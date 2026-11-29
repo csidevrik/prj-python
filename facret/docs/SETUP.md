@@ -8,7 +8,6 @@ Guía para configurar FACRET en tu máquina local.
 
 - **Python 3.11 o superior**
 - **[Poetry](https://python-poetry.org/docs/#installation)** (gestor de dependencias)
-- **Poppler 24.08.0** (incluido en `src/poppler-24.08.0/` para Windows)
 - **Microsoft Outlook** (para funcionalidad Download FACS)
 - **Git** (opcional, para clonar repo)
 
@@ -47,7 +46,6 @@ La ventana de FACRET se abrirá en Windows.
 |-----------|-----------|---------|
 | **Lenguaje** | Python | 3.11+ |
 | **UI Framework** | Flet | 0.28.3 |
-| **Renderizado PDF** | pdf2image + Poppler | 24.08.0 |
 | **Automatización Outlook** | pywin32 (win32com) | Latest |
 | **Gestión proyecto** | Poetry | Latest |
 
@@ -111,7 +109,6 @@ facret/
 │   │   ├── agencias.json
 │   │   └── contracts/
 │   │       └── ETAPA-RE1.json
-│   └── poppler-24.08.0/     ← PDF rendering engine
 ├── tests/                   ← Tests unitarios (futuro)
 ├── logs/                    ← Logs generados al ejecutar
 ├── docs/                    ← Documentación
@@ -133,12 +130,6 @@ facret/
 ```bash
 poetry install
 ```
-
-### Error: "Poppler not found"
-
-**Solución:**
-- Verifica que `src/poppler-24.08.0/` existe
-- Usa ruta absoluta en imports si es necesario
 
 ### Error: "Microsoft Outlook no está instalado"
 
