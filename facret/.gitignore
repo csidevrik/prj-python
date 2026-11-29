@@ -21,6 +21,15 @@ facret.log*
 ## 🧾 Informes y registros del clasificador de facturas (datos reales)
 data/informes/
 
+## 🧾 Datos reales de facturas, inventario e informes de pago (el repositorio es público)
+/facturas.csv
+/diagnostico_merge.csv
+/INVENTARIO_DATOS_ENLACES.csv
+reportes/
+
+## ⚙️ Configuración con rutas y correo personales (plantilla: src/config/facs_config.example.json)
+src/config/facs_config.json
+
 ## ⚙️ Configuración Local del Usuario (NO compartir)
 # Archivos que cada usuario crea localmente y no deben sincronizarse
 config/app_config.json          # Config persistente usuario-específica

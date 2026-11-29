@@ -7,6 +7,10 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Limpieza y orden del proyecto** — paso 1 de 7 (28/11/2026)
+  - Fuera de Git (siguen en disco): `facturas.csv`, `diagnostico_merge.csv`, `INVENTARIO_DATOS_ENLACES.csv`, `reportes/` y `src/config/facs_config.json`, por contener datos reales o personales en un repositorio público
+  - Plantilla vacía `src/config/facs_config.example.json`
+  - En otra PC: respaldar esos archivos antes de `git pull`, porque Git los quita de esa carpeta
 - **Panel "Cargar facturas" (registro automático en Pago Empresas de ETAPA)** — Playwright + Flet, por lotes, con control de IVA y reanudación
   - Fase 1 (commit `104cae1`): modelos, reglas de IVA y parser de valores (formatos "1.151,15", "1151,15" y "$ 1151.15"), y lector de `facturas.csv`, con tests sin navegador
   - Fase 3 (lectura): `logic/etapa_playwright.py` con login manual, abrir órdenes, captura y volcado de la página, más `scripts/diagnostico_etapa.py`. Sin escribir nada en ETAPA
