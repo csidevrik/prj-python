@@ -1,9 +1,10 @@
-
 # =============================
-# main_drive.py
+# main.py
 # =============================
-import flet as ft
+from logic.logger import get_logger, registrar_errores_no_atrapados, LOG_FILE
 from gui import run_drive_gui
-# if __name__ == "__main__":
+
+registrar_errores_no_atrapados()
+get_logger("main").info("FACRET iniciando - log en %s", LOG_FILE)
 
 run_drive_gui()

@@ -7,6 +7,9 @@ from components.header.app_brand import AppBrandComponent
 from components.header.search_component import SearchComponent
 from .tools_component import ToolsComponent, ToolButton
 from components.header.user_session import UserSessionComponent
+from logic.logger import get_logger
+
+logger = get_logger(__name__)
 
 class ResponsiveDriveHeader:
     def __init__(self, page: ft.Page):
@@ -212,21 +215,20 @@ class ResponsiveDriveHeader:
     
     # Event handlers
     def _handle_search(self, query: str):
-        print(f"Buscando: {query}")
-        # Implementar lógica de búsqueda
-    
+        logger.debug("Búsqueda del encabezado (sin implementar): %s", query)
+
     def _handle_help_click(self, e):
-        print("Ayuda clickeada")
+        logger.debug("Ayuda pulsada (sin implementar)")
     
     def _handle_settings_click(self, e):
         if self.on_navigate:
             self.on_navigate("settings")
     
     def _handle_notifications_click(self, e):
-        print("Notificaciones clickeadas")
-    
+        logger.debug("Notificaciones pulsadas (sin implementar)")
+
     def _handle_profile_click(self):
-        print("Perfil clickeado")
-    
+        logger.debug("Perfil pulsado (sin implementar)")
+
     def _handle_logout_click(self):
-        print("Logout clickeado")
+        logger.debug("Cerrar sesión pulsado (sin implementar)")

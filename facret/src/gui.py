@@ -10,6 +10,9 @@ from components.header.responsive_header     import ResponsiveDriveHeader as Res
 from config.theme                            import DriveTheme
 from config.menu_config                      import ALL_ITEMS, MENU_ITEMS, LABEL_MAP
 from logic.config_manager                    import load_config
+from logic.logger                            import get_logger
+
+logger = get_logger(__name__)
 
 
 def _load_page(page_class_path: str, flet_page: ft.Page) -> ft.Control:
@@ -17,10 +20,14 @@ def _load_page(page_class_path: str, flet_page: ft.Page) -> ft.Control:
     Importa dinámicamente 'module.path.ClassName' y devuelve .build().
     Para registrar una nueva página solo hay que actualizar menu_config.py.
     """
-    module_path, class_name = page_class_path.rsplit(".", 1)
-    module = importlib.import_module(module_path)
-    cls = getattr(module, class_name)
-    return cls(flet_page).build()
+    try:
+        module_path, class_name = page_class_path.rsplit(".", 1)
+        module = importlib.import_module(module_path)
+        cls = getattr(module, class_name)
+        return cls(flet_page).build()
+    except Exception:
+        logger.exception("No se pudo abrir la página %s", page_class_path)
+        raise
 
 
 def _placeholder_page(key: str) -> ft.Control:
@@ -64,6 +71,7 @@ def run_drive_gui():
         ctx: dict = {}
 
         def on_navigate(key: str):
+            logger.info("Página abierta: %s", LABEL_MAP.get(key, key))
             ctx["toolbar"].update_breadcrumb(key)
             item = next((m for m in ALL_ITEMS if m.key == key), None)
             if item and item.page_class:
@@ -80,6 +88,7 @@ def run_drive_gui():
             # Pasar carpeta_trabajo al sidebar para mostrar estadísticas
             config = load_config()
             carpeta_trabajo = config.get("carpeta_trabajo", "")
+            logger.info("Ventana armada - carpeta de trabajo: %s", carpeta_trabajo or "(sin elegir)")
             sidebar = DriveSidebarComponent(page, carpeta_trabajo=carpeta_trabajo)
             toolbar = DriveToolbarComponent(page, on_toggle_sidebar=sidebar._toggle_sidebar)
             working_folder = WorkingFolderPanel(page)
@@ -125,6 +134,7 @@ def run_drive_gui():
                 return  # Componentes aún no están creados
             config = load_config()
             new_carpeta = config.get("carpeta_trabajo", "")
+            logger.info("Carpeta de trabajo cambiada a: %s", new_carpeta or "(vacía)")
             ctx["sidebar"].carpeta_trabajo = new_carpeta
             # Actualizar solo la sección de almacenamiento del sidebar
             ctx["sidebar"].refresh_storage_section()

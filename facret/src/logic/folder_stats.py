@@ -11,6 +11,10 @@ Utilidad para calcular estadísticas de carpetas:
 from pathlib import Path
 from typing import NamedTuple
 
+from logic.logger import get_logger
+
+logger = get_logger(__name__)
+
 
 class FolderStats(NamedTuple):
     """Estadísticas de una carpeta."""
@@ -70,5 +74,5 @@ def get_folder_stats(folder_path: str | Path) -> FolderStats | None:
         )
 
     except Exception as e:
-        print(f"Error al obtener estadísticas de {folder_path}: {e}")
+        logger.warning("No se pudieron leer las estadísticas de %s: %s", folder_path, e)
         return None

@@ -18,14 +18,14 @@ import xml.etree.ElementTree as ET
 from typing import Callable, Optional
 
 from models.models import Factura, NotaCredito, Retencion
-from utils.logger import get_logger
+from logic.logger import get_logger
 
 logger = get_logger(__name__)
 LogFn = Optional[Callable[[str], None]]
 
 
 def _log(msg: str, log_fn: LogFn):
-    """Compatibilidad: si se pasa log_fn, úsalo; sino, usa el logger centralizado."""
+    """Con log_fn el mensaje va a la página, que también lo escribe en el log; sin log_fn va directo al log."""
     if log_fn:
         log_fn(msg)
     else:

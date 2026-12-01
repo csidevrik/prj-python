@@ -6,6 +6,9 @@ import threading
 from config.theme import AppTheme as T
 from logic import facs_manager as fm
 from logic.config_manager import load_config
+from logic.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 # ── Definición de acciones ─────────────────────────────────────────────────────
@@ -292,15 +295,23 @@ class FacsManagerPage:
     def _execute_in_thread(self, action: dict, folder: str):
         try:
             action["fn"](folder, self._log)
+            logger.info("Acción terminada: %s", action["label"])
         except Exception as ex:
-            self._log(f"Error: {ex}")
+            logger.exception("Falló la acción %s en %s", action["label"], folder)
+            self._mostrar(f"Error: {ex}")
         finally:
             self._running = False
 
     # ── Log helpers ────────────────────────────────────────────────────────
 
     def _log(self, msg: str):
-        color = T.ERROR if msg.startswith("Error") else T.ON_SURFACE
+        """Muestra el mensaje en el panel y lo deja en logs/facret.log."""
+        nivel_error = msg.lstrip().startswith("Error")
+        (logger.error if nivel_error else logger.info)(msg)
+        self._mostrar(msg)
+
+    def _mostrar(self, msg: str):
+        color = T.ERROR if msg.lstrip().startswith("Error") else T.ON_SURFACE
         self._log_col.controls.append(
             ft.Text(msg, size=12, color=color, selectable=True)
         )

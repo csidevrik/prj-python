@@ -2,99 +2,103 @@
 # logic/logger.py
 # =============================
 """
-Sistema centralizado de logging para FACRET.
+Único sistema de logging de FACRET.
 
-Proporciona trazabilidad de errores, advertencias e información de la app.
-Soporta:
-  - Logs a archivo (facret.log)
-  - Logs a consola con colores
-  - Diferentes niveles (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+Todo queda en facret/logs/facret.log (y en la consola):
+  - INFO     arranque, páginas abiertas, acciones y sus resultados
+  - WARNING  algo inesperado que no detiene el trabajo
+  - ERROR    fallas, con el detalle completo del error
+
+Uso en cualquier módulo:
+    from logic.logger import get_logger
+    logger = get_logger(__name__)
+
+Todos los loggers cuelgan de "facret", así que basta con configurarlo una vez.
 """
 import logging
 import logging.handlers
+import os
+import sys
+import threading
 from pathlib import Path
-from datetime import datetime
 
-# Directorio de logs
-LOG_DIR = Path(__file__).parent.parent.parent / "logs"
-LOG_FILE = LOG_DIR / "facret.log"
-
-# Crear directorio si no existe
-LOG_DIR.mkdir(exist_ok=True)
+RAIZ = "facret"
+LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
+# FACRET_LOG_FILE permite otro archivo (las pruebas lo usan para no escribir en el log real).
+LOG_FILE = Path(os.environ.get("FACRET_LOG_FILE") or LOG_DIR / "facret.log")
+FORMATO = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
 
 class ColoredFormatter(logging.Formatter):
-    """Formateador con colores para consola."""
+    """Colores solo en la consola; no modifica el registro que también va al archivo."""
 
     COLORS = {
-        "DEBUG": "\033[36m",      # Cyan
-        "INFO": "\033[32m",       # Green
-        "WARNING": "\033[33m",    # Yellow
-        "ERROR": "\033[31m",      # Red
-        "CRITICAL": "\033[35m",   # Magenta
+        "DEBUG": "\033[36m",
+        "INFO": "\033[32m",
+        "WARNING": "\033[33m",
+        "ERROR": "\033[31m",
+        "CRITICAL": "\033[35m",
     }
     RESET = "\033[0m"
 
     def format(self, record):
-        log_color = self.COLORS.get(record.levelname, self.RESET)
-        record.levelname = f"{log_color}{record.levelname}{self.RESET}"
-        return super().format(record)
+        texto = super().format(record)
+        color = self.COLORS.get(record.levelname)
+        return f"{color}{texto}{self.RESET}" if color else texto
 
 
-def setup_logging(level=logging.INFO):
-    """
-    Configura el sistema de logging para la app.
-
-    Args:
-        level: Nivel de logging (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-    """
-    logger = logging.getLogger("facret")
-    logger.setLevel(level)
-
-    # Evitar handlers duplicados
+def setup_logging(level: int = logging.INFO, log_file: Path | None = None) -> logging.Logger:
+    """Configura el logger raíz de FACRET una sola vez (llamarlo de nuevo no duplica nada)."""
+    logger = logging.getLogger(RAIZ)
     if logger.handlers:
         return logger
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
 
-    # Formato de logs
-    formatter = logging.Formatter(
-        "%(asctime)s | %(name)s | %(levelname)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
+    ruta = Path(log_file) if log_file else LOG_FILE
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    archivo = logging.handlers.RotatingFileHandler(
+        ruta, maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8",
     )
+    archivo.setLevel(logging.DEBUG)
+    archivo.setFormatter(logging.Formatter(FORMATO, datefmt=FORMATO_FECHA))
+    logger.addHandler(archivo)
 
-    # Handler para archivo
-    file_handler = logging.handlers.RotatingFileHandler(
-        LOG_FILE,
-        maxBytes=10 * 1024 * 1024,  # 10 MB
-        backupCount=5,  # Mantener 5 backups
-    )
-    file_handler.setLevel(logging.DEBUG)  # Archivo siempre en DEBUG para máxima trazabilidad
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-
-    # Handler para consola
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(level)
-    console_formatter = ColoredFormatter(
-        "%(levelname)s | %(name)s | %(message)s"
-    )
-    console_handler.setFormatter(console_formatter)
-    logger.addHandler(console_handler)
-
+    consola = logging.StreamHandler()
+    consola.setLevel(level)
+    consola.setFormatter(ColoredFormatter(FORMATO, datefmt=FORMATO_FECHA))
+    logger.addHandler(consola)
     return logger
 
 
-def get_logger(name: str = "facret") -> logging.Logger:
-    """
-    Obtiene un logger configurado.
-
-    Args:
-        name: Nombre del logger (típicamente __name__)
-
-    Returns:
-        Logger configurado
-    """
-    return logging.getLogger(name)
+def get_logger(name: str = RAIZ) -> logging.Logger:
+    """Logger hijo de "facret": get_logger(__name__) en logic/facs_manager.py → "facret.logic.facs_manager"."""
+    if not name or name == RAIZ or name.startswith(RAIZ + "."):
+        return logging.getLogger(name or RAIZ)
+    return logging.getLogger(f"{RAIZ}.{name}")
 
 
-# Inicializar logging al importar
-logger = setup_logging()
+def registrar_errores_no_atrapados() -> None:
+    """Deja en el log cualquier error que nadie atrapó, también los de hilos en segundo plano."""
+    logger = get_logger("errores")
+
+    def _principal(tipo, valor, traza):
+        if issubclass(tipo, KeyboardInterrupt):
+            sys.__excepthook__(tipo, valor, traza)
+            return
+        logger.critical("Error no atrapado", exc_info=(tipo, valor, traza))
+
+    def _hilo(args):
+        if args.exc_type is SystemExit:
+            return
+        nombre = args.thread.name if args.thread else "?"
+        logger.error("Error no atrapado en el hilo %s", nombre,
+                     exc_info=(args.exc_type, args.exc_value, args.exc_traceback))
+
+    sys.excepthook = _principal
+    threading.excepthook = _hilo
+
+
+# Los scripts (clasificador, carga en ETAPA) también escriben en el log sin configurar nada.
+setup_logging()

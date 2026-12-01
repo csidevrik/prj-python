@@ -5,6 +5,9 @@ import flet as ft
 import threading
 from config.theme import DriveTheme
 from logic.config_manager import load_config, save_config
+from logic.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class FacsDownloaderPage:
@@ -202,7 +205,8 @@ class FacsDownloaderPage:
                 correo_remitente=self._tf_remitente.value,
             )
         except Exception as ex:
-            self._log(f"Error: {ex}")
+            logger.exception("Falló la descarga de facturas desde Outlook")
+            self._mostrar(f"Error: {ex}")
         finally:
             pythoncom.CoUninitialize()
             self._run_btn.disabled = False
@@ -212,6 +216,11 @@ class FacsDownloaderPage:
                 pass
 
     def _log(self, msg: str):
+        """Muestra el mensaje en el panel y lo deja en logs/facret.log."""
+        (logger.error if msg.lstrip().startswith("Error") else logger.info)(msg)
+        self._mostrar(msg)
+
+    def _mostrar(self, msg: str):
         self._log_column.controls.append(
             ft.Text(msg, size=12, color=DriveTheme.GREY_800, selectable=True)
         )

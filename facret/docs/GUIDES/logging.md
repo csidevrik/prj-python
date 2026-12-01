@@ -14,6 +14,22 @@ Trazabilidad completa de errores, advertencias e información para facilitar deb
 
 ---
 
+## 📋 Qué escribe hoy la aplicación
+
+| Nivel | Cuándo | Ejemplo |
+|---|---|---|
+| INFO | Arranque y carpeta de trabajo | `facret.main \| FACRET iniciando - log en ...` |
+| INFO | Página abierta o carpeta cambiada | `facret.gui \| Página abierta: Gestión FACS` |
+| INFO | Cada mensaje que muestran los paneles de Download FACS y Gestión FACS | `facret.pages.facs_manager_page \| Procesados 103 XML → facturas.json + facturas.csv` |
+| WARNING | Estadísticas de carpeta que no se pudieron leer | `facret.logic.folder_stats \| No se pudieron leer...` |
+| ERROR | Una acción o descarga que falla, con el detalle completo del error | `facret.pages.facs_downloader_page \| Falló la descarga...` |
+| ERROR / CRITICAL | Cualquier error que nadie atrapó, también en hilos | `facret.errores \| Error no atrapado en el hilo ...` |
+| DEBUG | Botones que aún no hacen nada (ayuda, perfil, cerrar sesión) | `... (sin implementar)` |
+
+Los scripts (clasificador y carga en ETAPA) escriben en el mismo archivo. Las pruebas escriben en una carpeta temporal (`FACRET_LOG_FILE`), nunca en el log real.
+
+---
+
 ## 🚀 Uso Básico
 
 ### Importar logger en tu archivo
@@ -174,15 +190,14 @@ logger.info(f"Resultado: {result}")  # ← Si result es None, confuso
 
 ## 🔧 Configuración Avanzada
 
-### Cambiar nivel de logging
+### Cómo está armado
 
-```python
-# En main.py o gui.py
-from logic.logger import setup_logging
-import logging
-
-setup_logging(level=logging.DEBUG)  # ← Máxima verbosidad
-```
+- `logic/logger.py` es el **único** logger (el antiguo `utils/logger.py` se eliminó).
+- Se configura solo al importarse: archivo en DEBUG y consola en INFO.
+- `get_logger(__name__)` devuelve un logger hijo de `facret` (por ejemplo `facret.logic.facs_manager`), así que todo llega al mismo archivo.
+- `main.py` llama a `registrar_errores_no_atrapados()` para que los errores no atrapados, también los de hilos, queden en el log.
+- Dentro de un `except`, usa `logger.exception("qué se intentaba")`: guarda el mensaje y el detalle completo del error.
+- Para escribir en otro archivo, define la variable de entorno `FACRET_LOG_FILE` antes de arrancar.
 
 ### Niveles disponibles
 
@@ -217,4 +232,4 @@ logging.CRITICAL    # ← Errores graves
 
 ---
 
-**Última actualización:** 26 de Julio 2026
+**Última actualización:** 30 de noviembre de 2026

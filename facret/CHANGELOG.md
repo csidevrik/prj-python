@@ -11,6 +11,7 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
   - Fuera de Git (siguen en disco): `facturas.csv`, `diagnostico_merge.csv`, `INVENTARIO_DATOS_ENLACES.csv`, `reportes/` y `src/config/facs_config.json`, por contener datos reales o personales en un repositorio público
   - Plantilla vacía `src/config/facs_config.example.json`
   - En otra PC: respaldar esos archivos antes de `git pull`, porque Git los quita de esa carpeta
+  - Paso 3: un solo logger (`logic/logger.py`) que escribe de verdad en `logs/facret.log`: arranque, páginas abiertas, acciones, avisos y errores con detalle, incluidos los de hilos; se elimina `utils/logger.py`. También se borran las carpetas vacías de Poppler y `src/build/` (compilación de abril, se regenera al compilar)
   - Paso 2: eliminados `src/poppler-24.08.0/` (474 archivos, ningún código lo usaba), `_legacy/` e `image/README/`; quitada la dependencia `pdf2image` (y con ella Pillow). Quedan en el historial de Git
 - **Panel "Cargar facturas" (registro automático en Pago Empresas de ETAPA)** — Playwright + Flet, por lotes, con control de IVA y reanudación
   - Fase 1 (commit `104cae1`): modelos, reglas de IVA y parser de valores (formatos "1.151,15", "1151,15" y "$ 1151.15"), y lector de `facturas.csv`, con tests sin navegador

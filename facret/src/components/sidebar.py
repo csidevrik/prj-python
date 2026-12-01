@@ -6,6 +6,9 @@ from typing import Callable, Optional
 from config.theme import AppTheme as T
 from config.menu_config import MENU_ITEMS, flat_menu
 from logic.folder_stats import get_folder_stats, FolderStats
+from logic.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 # Datos del usuario — en el futuro vendrán de un modelo/sesión real
@@ -410,7 +413,7 @@ class DriveSidebarComponent:
             self.on_nav_change(key)
 
     def _on_logout(self, e):
-        print("Logout")
+        logger.debug("Cerrar sesión pulsado (sin implementar)")
 
     # ── Misc ──────────────────────────────────────────────────────────────
 
