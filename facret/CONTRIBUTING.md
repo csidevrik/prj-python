@@ -52,12 +52,12 @@ facret/
 │   ├── models/           # Dataclasses
 │   └── config/           # Configuración global
 ├── tests/                # Tests unitarios
-├── docs/                 # Documentación
+├── docs/                 # Documentación (índice en docs/README.md)
 ├── CHANGELOG.md          # Historial oficial
-└── ARCHITECTURE.md       # Visión técnica
+└── claudio.md            # Reglas del proyecto y decisiones fechadas
 ```
 
-Ver [ARCHITECTURE.md](ARCHITECTURE.md) para detalles.
+Ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para detalles.
 
 ---
 
@@ -109,7 +109,7 @@ logger.error("Error recuperable")
 logger.critical("Error grave")
 ```
 
-Ver [docs/GUIDES/logging.md](docs/GUIDES/logging.md) para detalles.
+Ver [docs/desarrollo/logging.md](docs/desarrollo/logging.md) para detalles.
 
 ### Usar Helpers Reutilizables
 
@@ -120,7 +120,7 @@ chip = build_stat_chip("Estado", "ACTIVO")
 text = build_status_text("Mi estado", "ACTIVE")
 ```
 
-Ver [docs/GUIDES/helpers.md](docs/GUIDES/helpers.md) para más.
+Ver [docs/desarrollo/helpers.md](docs/desarrollo/helpers.md) para más.
 
 ### Agregar Lógica de Negocio
 
@@ -228,9 +228,9 @@ Al revisar PRs, verificar:
 Al agregar feature, actualizar:
 
 1. **CHANGELOG.md** — Agregar a sección `[Unreleased]`
-2. **docs/GUIDES/features.md** — Resumen de feature
-3. **Docstrings** en el código (si es complejo)
-4. **ARCHITECTURE.md** — Si cambia arquitectura
+2. **Docstrings** en el código (si es complejo)
+3. **docs/ARCHITECTURE.md** — Si cambia arquitectura
+4. **claudio.md** — Si se crea, mueve o elimina un documento (mapa), o si hay una regla o decisión nueva
 
 ---
 
@@ -269,8 +269,8 @@ Planeamos agregar:
 
 ## 📞 ¿Preguntas?
 
-- Revisa [ARCHITECTURE.md](ARCHITECTURE.md) para entender el diseño
-- Revisa [docs/GUIDES/](docs/GUIDES/) para guías específicas
+- Revisa [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para entender el diseño
+- Revisa [docs/README.md](docs/README.md) para guías específicas
 - Abre una issue con tu pregunta
 
 ---

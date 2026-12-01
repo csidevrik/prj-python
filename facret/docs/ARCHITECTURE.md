@@ -1,8 +1,8 @@
 # 🏛️ Arquitectura de FACRET
 
-## Visión General
+## Visión general
 
-FACRET es una aplicación de escritorio modular para automatizar la revisión y procesamiento de facturas XML. Construida con **separación clara de capas** y **bajo acoplamiento** para facilitar testing y mantenimiento.
+FACRET es una aplicación de escritorio (Flet) para descargar, revisar y procesar las facturas XML de ETAPA EP, y para registrarlas en el portal Pago Empresas. Está construida con **separación clara de capas** y **bajo acoplamiento**, para poder probarla y mantenerla.
 
 ```
 ┌────────────────────────────────────────────────────┐
@@ -10,278 +10,195 @@ FACRET es una aplicación de escritorio modular para automatizar la revisión y 
 │  (Orquestador principal + Router dinámico)         │
 ├────────────────────────────────────────────────────┤
 │  components/    │    pages/           │  config/   │
-│  (UI pura)      │    (Vistas UI)       │  (Global)  │
+│  (UI pura)      │    (Vistas UI)      │  (Global)  │
 └─────────┬───────┴────────┬────────────┴──────┬─────┘
           │                │                   │
           └────────────────┼───────────────────┘
                            │
                       logic/ (Lógica pura, sin Flet)
                       models/ (Dataclasses)
+
+  scripts/  → puntos de entrada fuera de la app; llaman a logic/
 ```
+
+**Regla de dependencias** (el grafo no tiene ciclos):
+
+```
+gui.py → pages/ → logic/ → models/
+             ↘ components/ , config/  (horizontales)
+scripts/ → logic/ → models/
+```
+
+- `logic/` y `models/` **no importan Flet**: se pueden probar sin abrir la ventana.
+- Solo `logic/etapa_playwright.py` importa Playwright. El orquestador de la carga (`logic/cargar_facturas.py`) recibe el "sitio" desde afuera, así las pruebas usan un sitio falso.
 
 ---
 
-## 📊 Capas Arquitectónicas
+## 📊 Capas
 
-### Nivel 1: Orquestación (`gui.py`)
-**Responsabilidad:** Router dinámico + Layout principal
+### Nivel 1: Orquestación (`main.py`, `gui.py`)
+- `main.py`: activa el registro de errores no atrapados, escribe el arranque en el log y abre la ventana.
+- `gui.py`: arma la ventana y hace de router dinámico.
 
 ```python
-# Import dinámico de páginas
 def _load_page(page_class_path, flet_page):
     module_path, class_name = page_class_path.rsplit(".", 1)
     module = importlib.import_module(module_path)
     return getattr(module, class_name)(flet_page).build()
-
-# Callback centralizado
-def on_navigate(key):
-    content_area.content = _load_page(item.page_class, page)
-    content_area.update()
 ```
 
-**Ventaja:** Agregar página = 3 líneas en `menu_config.py`
-
----
+**Ventaja:** agregar una página = crear `pages/nueva_page.py` + registrarla en `config/menu_config.py`. No se toca `gui.py`.
 
 ### Nivel 2: UI (`components/`, `pages/`)
 
-#### **components/** — Componentes Reutilizables
 ```
 components/
-├── header/                    # 516 líneas
-│   ├── responsive_header.py   # Orquesta 4 sub-componentes
-│   ├── app_brand.py
-│   ├── search_component.py
-│   ├── tools_component.py
-│   └── user_session.py
-├── sidebar.py                 # 345 líneas | Nav + almacenamiento
-├── toolbar.py                 # 44 líneas | Hamburguesa + breadcrumb
-├── settings_panel.py          # 351 líneas | Temas + sobre
-└── helpers.py                 # Componentes genéricos reutilizables
-```
+├── header/                    # responsive_header + app_brand, search, tools, user_session
+├── sidebar.py                 # navegación + almacenamiento de la carpeta de trabajo
+├── toolbar.py                 # hamburguesa + breadcrumb
+├── working_folder_panel.py    # panel con la carpeta de trabajo
+├── settings_panel.py          # temas + acerca de
+└── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
 
-**Principio:** Un componente = un concepto. Altamente reutilizable.
-
-#### **pages/** — Vistas Dinámicas
-```
 pages/
-├── home_page.py               # 259 líneas | Dashboard
-├── facs_downloader_page.py    # 222 líneas | Download Outlook
-├── facs_manager_page.py       # 353 líneas | Procesamiento XML
-└── contracts_page.py          # 783 líneas | Tabla contratos
+├── home_page.py               # página principal
+├── facs_downloader_page.py    # descarga de adjuntos desde Outlook
+├── facs_manager_page.py       # procesamiento de XML → facturas.csv / .json
+└── contracts_page.py          # tabla de contratos y servicios
 ```
 
-**Principio:** Cada página es independiente. Importa solo lo que necesita.
+**Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
 
----
+### Nivel 3: Lógica de negocio (`logic/`)
 
-### Nivel 3: Lógica de Negocio (`logic/`)
-
-**Principio:** Sin dependencias de Flet. Código puro y testeable.
+Sin dependencias de Flet.
 
 ```
 logic/
-├── config_manager.py          # R/W config JSON
-├── folder_stats.py            # Cálculo de estadísticas
-├── contracts_loader.py        # Carga datos + resuelve referencias
-├── contracts_writer.py        # Actualiza servicios en JSON
-├── facs_downloader.py         # Outlook COM API
-├── facs_manager.py            # XML parsing, renombrado
-└── logger.py                  # Logging centralizado (5 niveles)
+├── config_manager.py          # lee y guarda config/facs_config.json
+├── logger.py                  # logger único → logs/facret.log (ver docs/desarrollo/logging.md)
+├── folder_stats.py            # estadísticas de la carpeta de trabajo
+├── facs_downloader.py         # descarga desde Outlook (COM)
+├── facs_manager.py            # lectura de XML, renombrado, facturas.csv
+├── facs_clasificador.py       # regla agua / telecom / revisar
+├── outlook_reader.py          # lee FACS en Outlook y mueve correos
+├── contracts_loader.py        # carga contratos y resuelve referencias
+├── contracts_writer.py        # actualiza servicios en JSON
+├── incidentes_repo.py         # incidentes en MongoDB (plan, ver docs/contratos/)
+├── etapa_reglas.py            # IVA, parser de valores, normalización de facturas
+├── etapa_csv.py               # lee facturas.csv como FacturaPago
+├── etapa_orden_datos.py       # datos de quien registra la orden
+├── etapa_playwright.py        # ÚNICO lugar con URLs y selectores de Pago Empresas
+└── cargar_facturas.py         # orquestador de la carga por lotes (sin Playwright)
 ```
 
-**Ventaja:** Testeable sin UI. Reutilizable en CLI o API futura.
+### Nivel 3b: Scripts (`scripts/`)
 
-### Nivel 3b: Scripts de automatización (`scripts/`)
-
-Puntos de entrada ejecutables fuera de la app (Programador de tareas, línea de comandos). No contienen lógica de negocio: la llaman desde `logic/`.
+Puntos de entrada fuera de la app (línea de comandos o Programador de tareas). No contienen lógica de negocio: la llaman desde `logic/`.
 
 ```
 scripts/
-├── clasificar_facturas.py      # clasifica correos de ETAPA y genera informe
-├── crear_regla_outlook.py      # crea la regla de Outlook
+├── clasificar_facturas.py      # clasifica correos de ETAPA (ver docs/facturas/)
 ├── ejecutar_clasificador.bat   # lo ejecuta la tarea programada
 ├── instalar_tarea.bat          # crea la tarea programada
-└── crear_regla_outlook.bat     # ejecuta crear_regla_outlook.py
+├── crear_regla_outlook.py/.bat # crea la regla de Outlook
+├── cargar_facturas_etapa.py    # carga en Pago Empresas (ver docs/etapa/)
+├── diagnostico_etapa.py        # captura y volcado de páginas de ETAPA, solo lectura
+├── generar_informe_pago.py     # informe Word previo al pago (datos en reportes/)
+└── diagnostico_merge.py        # revisa la unión facturas ↔ inventario
 ```
-
-Ver [docs/GUIDES/clasificador_facturas.md](docs/GUIDES/clasificador_facturas.md).
-
----
 
 ### Nivel 4: Datos (`models/`)
 
-**Principio:** Dataclasses simples. Sin lógica de negocio.
-
-```python
-@dataclass
-class Contrato:
-    id: str
-    nombre: str
-    grupos: list[GrupoServicios]
-    
-    def servicios_flat(self) -> list:
-        """Método único: retorna todos los servicios"""
-        return [s for g in self.grupos for s in g.servicios]
-```
-
----
+Dataclasses simples, sin lógica de negocio.
+- `models.py`: documentos (`Factura`, `Retencion`, `NotaCredito`) y contratos (`Contrato`, `GrupoServicios`, `Agencia`, enlaces de internet, datos y housing, `Upgrade`, `Evento`, `Incidente`).
+- `factura_pago.py`: `FacturaPago`, `ResultadoCarga`, estados de la carga en ETAPA.
 
 ### Nivel 5: Configuración (`config/`)
 
-**Principio:** Centralizada. Accesible desde cualquier capa.
-
 ```
 config/
-├── theme.py                   # AppTheme global (Material Design 3)
-├── menu_config.py             # Menú de navegación (fuente única)
-└── facs_config.json          # Rutas, emails, carpetas
+├── theme.py                   # AppTheme (Material Design 3)
+├── menu_config.py             # menú de navegación (fuente única)
+├── gradients.json             # gradientes para temas (plan)
+├── facs_config.json           # rutas y carpeta de trabajo (fuera de Git)
+├── facs_config.example.json   # plantilla vacía
+└── etapa_orden.example.json   # plantilla de datos de la orden
+```
+
+### Pruebas (`tests/`)
+
+pytest, sin navegador ni Outlook: reglas de ETAPA, lector de CSV, orquestador con sitio falso, seguridad de la carga (acciones prohibidas, ver regla R7 de `claudio.md`) y logger. `conftest.py` desvía el log a una carpeta temporal.
+
+```
+poetry run pytest
 ```
 
 ---
 
-## 🔄 Flujos Clave
+## 🔄 Flujos clave
 
-### Flujo 1: Agregar Página Nueva
-
+### Agregar una página nueva
 ```
-1. Crear: pages/nueva_page.py
-   class NuevaPage:
-       def __init__(self, page): ...
-       def build(self): ...
-
-2. Registrar: menu_config.py
-   MenuItem(key="nueva", label="Nueva", 
-            page_class="pages.nueva_page.NuevaPage")
-
-3. Router (gui.py) detecta automáticamente ✅
+1. Crear pages/nueva_page.py  (class NuevaPage: __init__(page), build())
+2. Registrar en config/menu_config.py:
+   MenuItem(key="nueva", label="Nueva", page_class="pages.nueva_page.NuevaPage")
+3. El router de gui.py la carga solo ✅
 ```
 
-### Flujo 2: Cambio de Tema en Tiempo Real
-
+### Cambio de tema
 ```
-User hace clic en tema
-    ↓
-settings_panel.py → AppTheme (actualiza colores)
-    ↓
-page.data["on_theme_change"]()
-    ↓
-gui.rebuild() (reconstruye TODA la UI)
-    ↓
-Todos los componentes usan AppTheme ✅
+settings_panel.py → AppTheme → page.data["on_theme_change"]() → gui.rebuild() (reconstruye toda la UI)
 ```
 
-### Flujo 3: Sincronización de Carpeta
-
+### Cambio de carpeta de trabajo
 ```
-User en Download FACS cambia carpeta
-    ↓
-save_config({"carpeta_trabajo": path})
-    ↓
-page.data["on_config_change"]()
-    ↓
-sidebar.refresh_storage_section()
-    ↓
-logic.folder_stats.get_folder_stats() (cálculo)
-    ↓
-Sidebar actualizado SIN interrumpir navegación ✅
+save_config({"carpeta_trabajo": path}) → page.data["on_config_change"]()
+  → sidebar.refresh_storage_section() → folder_stats → sidebar actualizado sin interrumpir la navegación
+```
+
+### Proceso mensual de facturas
+```
+Outlook ──(clasificador, cada hora)──► FACS\TELECOM
+   └─► Download FACS (descarga adjuntos) ─► Gestión FACS (XML → facturas.csv)
+         ├─► cargar_facturas_etapa.py ─► Pago Empresas de ETAPA (por lotes de 10)
+         └─► generar_informe_pago.py ─► reportes/INFORME_PAGO_<MES>.docx
 ```
 
 ---
 
-## 📈 Métricas de Salud
+## 🔬 Comprobaciones de modularidad
 
-| Métrica | Valor | Evaluación |
-|---------|-------|-----------|
-| Separación de capas | ⭐⭐⭐⭐⭐ | Excelente |
-| Bajo acoplamiento | ⭐⭐⭐⭐ | Muy bueno |
-| Alta cohesión | ⭐⭐⭐⭐⭐ | Excelente |
-| Extensibilidad | ⭐⭐⭐⭐⭐ | Excelente |
-| Testabilidad | ⭐⭐⭐⭐ | Muy bueno |
-| **Puntuación General** | **8.5/10** | ✅ Sólida |
-
----
-
-## 🎯 Principios de Diseño
-
-### 1. **Separación de Responsabilidades**
-- `logic/` — pura, sin UI
-- `pages/` — vistas específicas
-- `components/` — UI genérica
-- `config/` — configuración global
-
-### 2. **Sin Acoplamiento Circular**
-```
-gui.py → pages/ → logic/ → models/
-↑                              ↓
-←─────← config/ ─────←────────↑
-```
-
-### 3. **Router Dinámico**
-```python
-# En lugar de if/else gigante:
-if page_key == "home":
-    return HomePage(page).build()
-elif page_key == "contratos":
-    return ContractsPage(page).build()
-...
-
-# Usamos importlib:
-module = importlib.import_module(module_path)
-return getattr(module, class_name)(page).build()
-```
-
-### 4. **Tema Centralizado**
-```python
-# En lugar de hardcoding en cada página:
-ft.Text("Hola", color="#007a8c")
-
-# Usamos AppTheme:
-ft.Text("Hola", color=T.PRIMARY)
-```
-
-### 5. **Comunicación con Eventos**
-```python
-# En lugar de importar todo:
-page.data["on_navigate"]("contratos")
-page.data["on_theme_change"]()
-page.data["on_config_change"]()
-```
+| Pregunta | Respuesta |
+|---|---|
+| ¿Se puede cambiar el tema sin tocar páginas? | Sí: `config/theme.py` |
+| ¿Se puede agregar una página sin tocar `gui.py`? | Sí: `menu_config.py` + la página |
+| ¿Se puede probar `logic/` sin Flet? | Sí: no importa Flet |
+| ¿Hay ciclos de dependencia? | No |
+| ¿Se puede probar la carga en ETAPA sin navegador? | Sí: el orquestador recibe un sitio falso |
 
 ---
 
-## 🔐 Decisiones Arquitectónicas
+## 🎯 Principios de diseño
 
-### ¿Por qué Flet?
-- ✅ GUI multiplataforma desde Python
-- ✅ Desarrollo rápido
-- ✅ Material Design 3 built-in
-- ✅ No requiere JavaScript
+1. **Separación de responsabilidades:** `logic/` pura, `pages/` vistas, `components/` UI genérica, `config/` global.
+2. **Router dinámico** con `importlib` en lugar de un `if/elif` gigante.
+3. **Tema centralizado:** `ft.Text("Hola", color=T.PRIMARY)` en lugar de colores escritos a mano.
+4. **Comunicación con eventos** vía `page.data`: `on_navigate`, `on_theme_change`, `on_config_change`.
+5. **Un solo logger** (`logic/logger.py`): todo llega a `logs/facret.log`.
 
-### ¿Por qué Poetry?
-- ✅ Gestión de dependencias moderna
-- ✅ Lock file determinista
-- ✅ Fácil publicación a PyPI futura
-
-### ¿Por qué dataclasses en models/?
-- ✅ Sin ORM complejo (overkill)
-- ✅ Fácil de serializar (JSON)
-- ✅ Type hints claros
-
-### ¿Por qué logic/ sin Flet?
-- ✅ Testeable sin UI
-- ✅ Reutilizable (CLI, API, etc.)
-- ✅ Fácil de mantener
+### ¿Por qué estas herramientas?
+- **Flet:** interfaz de escritorio desde Python, Material Design 3, sin JavaScript.
+- **Poetry:** dependencias con archivo de bloqueo.
+- **Dataclasses:** fáciles de serializar a JSON, sin ORM.
+- **Playwright:** automatiza Pago Empresas conectándose a Chrome por CDP.
 
 ---
 
-## 🚀 Próximas Mejoras Arquitectónicas
+## 🚀 Próximas mejoras
 
-1. **Tests unitarios** — para logic/
-2. **Extraer helpers comunes** — `components/helpers.py` (DONE)
-3. **MQTT subscriber** — para monitoreo en tiempo real
-4. **SQLite para eventos** — historial de cambios
+Ver [ROADMAP.md](ROADMAP.md).
 
 ---
 
-**Última actualización:** 26 de Julio 2026
+**Última actualización:** 1 de diciembre de 2026

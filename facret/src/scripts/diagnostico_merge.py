@@ -2,11 +2,14 @@
 Diagnóstico: Identifica registros sin match en el merge
 """
 
+import os
 import pandas as pd
 from datetime import datetime, timedelta
 
-RUTA_FACTURAS = r"c:\Users\csigua\dev\github\prj-python\facret\facturas.csv"
-RUTA_INVENTARIO = r"c:\Users\csigua\dev\github\prj-python\facret\INVENTARIO_DATOS_ENLACES.csv"
+# Datos en facret/reportes/ (fuera de Git), calculado desde este script: sirve en cualquier PC.
+CARPETA_REPORTES = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "reportes"))
+RUTA_FACTURAS = os.path.join(CARPETA_REPORTES, "facturas.csv")
+RUTA_INVENTARIO = os.path.join(CARPETA_REPORTES, "INVENTARIO_DATOS_ENLACES.csv")
 
 print("📂 Leyendo archivos...")
 
@@ -54,5 +57,6 @@ if len(con_blancos) > 0:
     print(con_blancos[['COD.SERV', 'number_fac', 'GRUPO', 'UBICACION', 'TIPO UPGRADE', 'BANDW']].to_string())
 
 # Guardar CSV de diagnóstico
-df_merged.to_csv(r"c:\Users\csigua\dev\github\prj-python\facret\diagnostico_merge.csv", index=False)
-print(f"\n✅ Archivo de diagnóstico guardado: diagnostico_merge.csv")
+RUTA_DIAGNOSTICO = os.path.join(CARPETA_REPORTES, "diagnostico_merge.csv")
+df_merged.to_csv(RUTA_DIAGNOSTICO, index=False)
+print(f"\n✅ Archivo de diagnóstico guardado: {RUTA_DIAGNOSTICO}")

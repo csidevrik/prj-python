@@ -117,7 +117,7 @@ facret/
 ├── README.md                ← Punto de entrada
 ├── CHANGELOG.md             ← Historial de cambios
 ├── CONTRIBUTING.md          ← Guía de contribución
-└── ARCHITECTURE.md          ← Visión técnica
+└── claudio.md               ← Reglas del proyecto y decisiones fechadas
 ```
 
 ---
@@ -219,9 +219,9 @@ Al abrir la app por primera vez:
 
 ## 🚀 Próximos Pasos
 
-- Lee [ARCHITECTURE.md](../ARCHITECTURE.md) para entender cómo está construida la app
+- Lee [ARCHITECTURE.md](ARCHITECTURE.md) para entender cómo está construida la app
 - Lee [CONTRIBUTING.md](../CONTRIBUTING.md) para cómo contribuir
-- Consulta [docs/GUIDES/](GUIDES/) para guías específicas
+- Consulta el [índice de documentación](README.md) para guías específicas
 
 ---
 

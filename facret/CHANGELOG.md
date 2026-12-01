@@ -12,6 +12,7 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
   - Plantilla vacía `src/config/facs_config.example.json`
   - En otra PC: respaldar esos archivos antes de `git pull`, porque Git los quita de esa carpeta
   - Paso 3: un solo logger (`logic/logger.py`) que escribe de verdad en `logs/facret.log`: arranque, páginas abiertas, acciones, avisos y errores con detalle, incluidos los de hilos; se elimina `utils/logger.py`. También se borran las carpetas vacías de Poppler y `src/build/` (compilación de abril, se regenera al compilar)
+  - Paso 4 (01/12/2026): documentación ordenada por temas en `docs/` (desarrollo, etapa, facturas, contratos, presupuesto, decisiones), con índice `docs/README.md` y `docs/ROADMAP.md`. `claudio.md` queda con las reglas numeradas y fechadas, y un índice de las decisiones fechadas (`docs/decisiones/`). Se eliminan `features.md` (repetía este CHANGELOG) y `modularidad.md` (lo útil pasa a `docs/ARCHITECTURE.md`). Los CSV del informe de pago pasan a `reportes/` y los dos scripts del informe buscan sus datos ahí, en cualquier PC
   - Paso 2: eliminados `src/poppler-24.08.0/` (474 archivos, ningún código lo usaba), `_legacy/` e `image/README/`; quitada la dependencia `pdf2image` (y con ella Pillow). Quedan en el historial de Git
 - **Panel "Cargar facturas" (registro automático en Pago Empresas de ETAPA)** — Playwright + Flet, por lotes, con control de IVA y reanudación
   - Fase 1 (commit `104cae1`): modelos, reglas de IVA y parser de valores (formatos "1.151,15", "1151,15" y "$ 1151.15"), y lector de `facturas.csv`, con tests sin navegador
@@ -19,7 +20,7 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
   - Fase 4-5 en curso: carga por lotes de 10 en la orden nueva, con revisión de órdenes abiertas ajenas, reanudación desde `etapa_estado.json` y confirmación `SI` antes de cada lote. Órdenes anuladas y ajenas nunca se tocan
   - Fase 7 en curso: `crear_orden` en `logic/etapa_playwright.py`, con validación previa de datos de quien registra (`logic/etapa_orden_datos.py`), confirmación del usuario antes de guardar y detección de la orden nueva por diferencia de ids. Sin ejecutar contra el sitio hasta autorización
   - Primera carga real (26/11/2026): lote de 50 guardado y verificado; el segundo lote falló por una carrera al leer la grilla de búsqueda (mejora H pendiente)
-  - Procedimiento mensual, inventario de archivos y mejoras pendientes en `docs/GUIDES/cargar_facturas.md`
+  - Procedimiento mensual, inventario de archivos y mejoras pendientes en `docs/etapa/cargar_facturas.md`
   - Dependencias nuevas: `playwright` (runtime), `pytest` (desarrollo) y Chromium descargado por Playwright
   - Diseño completo en `C:\Users\adminos\.claude\plans\glittery-toasting-pudding.md`
 - **Clasificador automático de facturas ETAPA** — separa telecom, agua y revisar leyendo el XML del correo
@@ -28,7 +29,7 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
   - `src/scripts/clasificar_facturas.py` — punto de entrada; modo prueba por defecto, registro de procesados e informe diario en `data/informes/`
   - `src/scripts/instalar_tarea.bat` — crea la tarea programada cada hora
   - `src/scripts/crear_regla_outlook.bat` y `.py` — crea la regla `ETAPA a FACS` en Outlook clásico
-  - Guía de instalación y solución de problemas en `docs/GUIDES/clasificador_facturas.md`
+  - Guía de instalación y solución de problemas en `docs/facturas/clasificador_facturas.md`
   - `data/informes/` excluido de Git por contener datos reales de facturas
 - **Paso 6: Mejorar `rename_files_with_attributes()` para NC y Retenciones** (14/10/2026)
   - ❌ Actualmente: solo renombra facturas (formato: `FAC{estab}{ptoEmi}{secue}-{codigo}`)

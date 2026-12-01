@@ -37,13 +37,12 @@ Ver [docs/SETUP.md](docs/SETUP.md) para más detalles.
 
 | Documento | Para qué |
 |-----------|----------|
-| **[ARCHITECTURE.md](ARCHITECTURE.md)** | Entender cómo está construida la app |
+| **[docs/README.md](docs/README.md)** | Índice de toda la documentación, por tema |
+| **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Entender cómo está construida la app |
+| **[docs/ROADMAP.md](docs/ROADMAP.md)** | Lo pendiente y lo planeado |
 | **[CHANGELOG.md](CHANGELOG.md)** | Ver historial de cambios y features |
 | **[CONTRIBUTING.md](CONTRIBUTING.md)** | Contribuir al proyecto |
-| **[docs/GUIDES/](docs/GUIDES/)** | Guías de desarrollo (logging, helpers, etc.) |
-| **[docs/GUIDES/CONTRATOS_ETAPA_MONGO.md](docs/GUIDES/CONTRATOS_ETAPA_MONGO.md)** | Modelo de contratos/servicios e incidentes en MongoDB |
-| **[docs/ANALYSIS/](docs/ANALYSIS/)** | Análisis técnicos (modularidad, arquitectura) |
-| **[docs/ROADMAP/](docs/ROADMAP/)** | Futuro del proyecto (MQTT monitoring, etc.) |
+| **[claudio.md](claudio.md)** | Reglas del proyecto y decisiones fechadas |
 
 ---
 
@@ -61,9 +60,7 @@ logic/ (lógica pura, sin Flet)
 models/ (dataclasses)
 ```
 
-**Puntuación:** 8.5/10 en modularidad — sin código muerto, bajo acoplamiento, fácil de extender.
-
-Ver [ARCHITECTURE.md](ARCHITECTURE.md) para detalles.
+Ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) para detalles.
 
 ---
 

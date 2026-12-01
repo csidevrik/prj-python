@@ -306,7 +306,7 @@ Si DOWN por > 15 min:
   └─ Registra en log crítico
 ```
 
-Ver [docs/ROADMAP/mqtt-monitoring.md](ROADMAP/mqtt-monitoring.md) para detalles.
+Ver [mqtt-monitoring.md](mqtt-monitoring.md) para detalles.
 
 ---
 

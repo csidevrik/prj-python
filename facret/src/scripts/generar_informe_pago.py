@@ -16,9 +16,10 @@ import os
 # CONFIGURACIÓN
 # =============================================================================
 
-RUTA_FACTURAS = r"c:\Users\csigua\dev\github\prj-python\facret\facturas.csv"
-RUTA_INVENTARIO = r"c:\Users\csigua\dev\github\prj-python\facret\INVENTARIO_DATOS_ENLACES.csv"
-RUTA_SALIDA = r"c:\Users\csigua\dev\github\prj-python\facret\reportes"
+# Datos y salida en facret/reportes/ (fuera de Git), calculado desde este script: sirve en cualquier PC.
+RUTA_SALIDA = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "reportes"))
+RUTA_FACTURAS = os.path.join(RUTA_SALIDA, "facturas.csv")
+RUTA_INVENTARIO = os.path.join(RUTA_SALIDA, "INVENTARIO_DATOS_ENLACES.csv")
 PERIODO = "OCTUBRE 2026"  # Cambiar según periodo
 
 # Crear carpeta reportes si no existe
