@@ -7,6 +7,13 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Interfaz más compacta: piloto en Gestión FACS** (01/12/2026)
+  - `config/theme.py`: medidas comunes (espacios 4/8/12/16, esquinas de 4, filas de 30, bordes finos sin sombra) en un solo lugar. `get_card_style()` no cambia, así las demás páginas se ven igual por ahora
+  - Gestión FACS: las 8 tarjetas pasan a una lista compacta en 4 pasos (Revisar, Limpiar, Renombrar, Procesar), con la descripción en un tooltip; se quita la tarjeta "Carpeta de trabajo", que no hacía nada
+  - Las acciones que borran o renombran piden confirmación mostrando la carpeta; mientras una acción corre, las demás se desactivan
+  - El registro mantiene su forma, ocupa la derecha y todo el alto, y cada mensaje lleva la hora
+  - Títulos de grupo diferenciados (línea, franja y número en círculo); se quita el ícono ⚠, el tooltip avisa que pide confirmación
+  - Íconos Codicons (los de VS Code, v0.0.45, CC BY 4.0) como fuente en `assets/fonts/codicon.ttf`, usados con `components/icono.py`; las páginas piden el ícono por nombre sin saber de qué librería viene
 - **Limpieza y orden del proyecto** — paso 1 de 7 (28/11/2026)
   - Fuera de Git (siguen en disco): `facturas.csv`, `diagnostico_merge.csv`, `INVENTARIO_DATOS_ENLACES.csv`, `reportes/` y `src/config/facs_config.json`, por contener datos reales o personales en un repositorio público
   - Plantilla vacía `src/config/facs_config.example.json`

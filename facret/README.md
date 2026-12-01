@@ -151,6 +151,12 @@ Ver [CHANGELOG.md](CHANGELOG.md) para historial completo.
 
 ---
 
+## 🙏 Créditos
+
+- Íconos: [Codicons](https://github.com/microsoft/vscode-codicons) © Microsoft, licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (ver `src/assets/fonts/CODICONS_LICENSE.txt`).
+
+---
+
 ## 📞 Contacto
 
 - **Repo:** [github.com/tu-usuario/facret](https://github.com/)

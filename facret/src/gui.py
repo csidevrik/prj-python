@@ -7,6 +7,7 @@ from components.sidebar                      import DriveSidebarComponent
 from components.toolbar                      import DriveToolbarComponent
 from components.working_folder_panel         import WorkingFolderPanel
 from components.header.responsive_header     import ResponsiveDriveHeader as ResponsiveHeaderComponent
+from components.icono                        import FUENTES
 from config.theme                            import DriveTheme
 from config.menu_config                      import ALL_ITEMS, MENU_ITEMS, LABEL_MAP
 from logic.config_manager                    import load_config
@@ -65,6 +66,7 @@ def run_drive_gui():
         page.spacing = 0
         page.theme_mode = ft.ThemeMode.LIGHT
         page.theme = DriveTheme.get_theme()
+        page.fonts = FUENTES   # fuente de íconos (components/icono.py)
 
         # ctx guarda referencias mutables a los componentes activos.
         # on_navigate cierra sobre ctx para siempre usar la instancia actual.

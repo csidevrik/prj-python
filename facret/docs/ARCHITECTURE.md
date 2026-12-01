@@ -58,7 +58,8 @@ components/
 ├── toolbar.py                 # hamburguesa + breadcrumb
 ├── working_folder_panel.py    # panel con la carpeta de trabajo
 ├── settings_panel.py          # temas + acerca de
-└── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
+├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
+└── icono.py                   # icono("nombre"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
 
 pages/
 ├── home_page.py               # página principal
@@ -68,6 +69,8 @@ pages/
 ```
 
 **Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
+
+**Estilo compacto (en curso, piloto en Gestión FACS):** las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
 
 ### Nivel 3: Lógica de negocio (`logic/`)
 

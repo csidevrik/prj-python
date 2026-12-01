@@ -62,6 +62,20 @@ class AppTheme:
     GREY_600      = ON_SURFACE_VARIANT
     GREY_800      = ON_SURFACE
 
+    # ── Medidas (densidad de escritorio) ─────────────────────────────────
+    # Un solo lugar para espacios, esquinas y tamaños de texto. Las páginas
+    # nuevas usan estos nombres en vez de escribir números. Para que toda la
+    # app sea más compacta o más amplia, se cambian aquí.
+    ESPACIO_XS   = 4
+    ESPACIO_S    = 8
+    ESPACIO_M    = 12
+    ESPACIO_L    = 16
+    RADIO        = 4     # esquinas: casi rectas, estilo escritorio
+    ALTO_FILA    = 30    # filas de listas de acciones
+    TEXTO        = 13    # texto normal
+    TEXTO_CHICO  = 11    # títulos de grupo, notas
+    TEXTO_TITULO = 15    # título de página
+
     # ── Theme de Flet ─────────────────────────────────────────────────────
 
     @staticmethod
@@ -85,6 +99,16 @@ class AppTheme:
                 color=ft.Colors.with_opacity(0.1, ft.Colors.BLACK),
                 offset=ft.Offset(0, 2),
             ),
+        }
+
+    @staticmethod
+    def get_panel_style() -> dict:
+        """Panel de escritorio: borde fino, esquinas casi rectas y sin sombra.
+        Reemplaza a get_card_style() en las páginas que ya pasaron al estilo compacto."""
+        return {
+            "bgcolor": AppTheme.SURFACE,
+            "border": ft.border.all(1, AppTheme.OUTLINE),
+            "border_radius": AppTheme.RADIO,
         }
 
     @staticmethod
