@@ -84,6 +84,7 @@ Sin dependencias de Flet.
 
 ```
 logic/
+├── app_paths.py               # ÚNICO lugar que decide dónde se escribe: config y datos en %APPDATA%\FACRET, log en %LOCALAPPDATA%\FACRET\logs
 ├── config_manager.py          # lee y guarda %APPDATA%\FACRET\facs_config.json: guardado seguro, copia .bak y recuperación si se daña
 ├── settings.py                # valida y guarda una opción de Configuración (save_setting): lo inválido no se guarda
 ├── logger.py                  # logger único → logs/facret.log (ver docs/desarrollo/logging.md)

@@ -70,13 +70,13 @@ poetry run python src/scripts/cargar_facturas_etapa.py --csv "<carpeta_trabajo>\
 4. Al terminar, el script pide que cierres sesión en ETAPA y presiones Enter. No cierra Chrome.
 
 ### Paso 5. Si se detiene
-1. Lee el log `data\informes\cargas\ejecucion_*.log`. La última línea dice por qué se detuvo.
+1. Lee el log `%APPDATA%\FACRET\data\informes\cargas\ejecucion_*.log`. La última línea dice por qué se detuvo.
 2. Si quedaron facturas en el carrito sin guardar, vacíalo con "Todos".
 3. Cierra sesión y vuelve a entrar.
 4. Corre otra vez el **mismo comando** con la misma `--orden`. El script relee la orden y carga solo las pendientes.
 
 ### Paso 6. Comprobar el resultado
-1. El reporte `data\informes\cargas\carga_*.csv` tiene una fila por factura, con su estado y la diferencia de valor.
+1. El reporte `%APPDATA%\FACRET\data\informes\cargas\carga_*.csv` tiene una fila por factura, con su estado y la diferencia de valor.
 2. Compara el valor de la orden en el sitio con el total esperado con IVA que muestra el log al inicio.
 
 ---
@@ -92,7 +92,7 @@ poetry run python src/scripts/cargar_facturas_etapa.py --csv "<carpeta_trabajo>\
 | `--lote N` | Tamaño de lote. Se recomienda **10** (ver sección 6). Sin esta opción: 10 y luego 20. |
 | `--manual` | Tú creas la orden en la ventana y el script la detecta (la última "Creada" con 0,00). |
 
-Lo que produce, en `data\informes\cargas\` (esa carpeta no se sube a Git):
+Lo que produce, en `%APPDATA%\FACRET\data\informes\cargas\` (fuera del proyecto desde el 02/12/2026; la primera vez se copia ahí lo que había en `facret\data\informes\cargas\`, que no se borra):
 - `ejecucion_*.log`: todo lo que pasó, factura por factura, con tiempos, contador del carrito y peticiones al servidor.
 - `carga_*.csv`: el reporte por factura.
 - `traza_*.zip`: la traza completa de Playwright. Se ve con `poetry run playwright show-trace "<ruta>"`.

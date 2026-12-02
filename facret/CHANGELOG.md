@@ -7,6 +7,14 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Distribución, paso D0: cada cosa en su carpeta de Windows** (02/12/2026) — en un .exe la carpeta del programa es de solo lectura (o temporal), así que nada se escribe ahí
+  - `logic/app_paths.py`: único lugar que decide las rutas (`config_dir`, `data_dir`, `log_file`, `etapa_state_file`, `etapa_loads_dir`)
+  - Log: `%LOCALAPPDATA%\FACRET\logs\facret.log`, aparte de la configuración. Si no se puede escribir, la app abre igual sin archivo de registro; sin consola (el .exe), no se intenta escribir en ella
+  - Contratos (`agencias.json`, `contracts/`) y la carpeta de la carga en Pago Empresas (`informes/cargas/`: evidencias, `carga_*.csv`, `ejecucion_*.log`): `%APPDATA%\FACRET\data\`. La primera vez se copian los que había en `facret/data/`; los originales no se borran y nunca se sobrescribe lo ya copiado
+  - Sin datos de contratos, Contratos ETAPA abre vacía en lugar de fallar
+  - El estado de una carga en curso sigue en `%LOCALAPPDATA%\FACRET\etapa_estado.json`, ahora pedido a `app_paths`
+  - Las pruebas usan carpetas temporales (`FACRET_DATA_DIR` además de `FACRET_CONFIG_DIR` y `FACRET_LOG_FILE`): 7 pruebas nuevas en `tests/test_app_paths.py`
+  - No se movieron los informes del clasificador automático (`data/informes/`) ni `reportes/`: quedan anotados en el ROADMAP
 - **Barra de título propia del color del tema** (02/12/2026) — se esconde la barra de Windows (`page.window.title_bar_hidden`) y el header es la barra, con los colores de la paleta
   - Arrastre: `ft.WindowDragArea` alrededor del header le pide a Windows el arrastre nativo; funcionan acomodar la ventana en un borde y el doble clic para maximizar/restaurar. Probado arrastrando con el ratón real
   - `components/header/window_controls.py`: minimizar, maximizar/restaurar y cerrar (46 px, Codicons `chrome-*`); cerrar se pone rojo de Windows (`AppTheme.WINDOW_CLOSE_HOVER`). El ícono maximizar/restaurar sigue los cambios hechos por fuera (doble clic, Win + flechas, barra de tareas)

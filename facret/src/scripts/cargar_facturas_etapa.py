@@ -9,7 +9,8 @@ Dos modos:
                     NO crea órdenes, NO agrega nada al carrito.
     (sin opciones)  Carga real: pide SI, crea la orden y carga en lotes con SI por lote.
 
-Todo lo que se imprime también queda en data\\informes\\cargas\\ en un archivo de registro.
+Todo lo que se imprime también queda en %APPDATA%\\FACRET\\data\\informes\\cargas\\ en un
+archivo de registro (antes: facret\\data\\informes\\cargas\\, que se copia ahí la primera vez).
 
 Uso (PowerShell, desde la carpeta facret):
     poetry run python src/scripts/cargar_facturas_etapa.py --csv "RUTA\\facturas.csv" --solo-revisar
@@ -25,6 +26,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SRC))
 
+from logic.app_paths import etapa_loads_dir, etapa_state_file  # noqa: E402
 from logic.cargar_facturas import (  # noqa: E402
     TAMANOS_LOTE,
     fecha_minima_emision,
@@ -49,8 +51,8 @@ from logic.etapa_playwright import (  # noqa: E402
 from logic.etapa_reglas import valor_esperado_con_iva  # noqa: E402
 from models.factura_pago import EstadoFactura  # noqa: E402
 
-RUTA_ESTADO = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "FACRET" / "etapa_estado.json"
-CARPETA_CARGAS = SRC.parent / "data" / "informes" / "cargas"
+RUTA_ESTADO = etapa_state_file()        # rutas en logic/app_paths.py
+CARPETA_CARGAS = etapa_loads_dir()      # %APPDATA%\FACRET\data\informes\cargas
 COLUMNAS = ["code_inst", "number_fac", "valor_sin_iva", "valor_esperado_con_iva", "valor_etapa",
             "diferencia", "estado", "lote", "detalle"]
 

@@ -6,8 +6,10 @@ Trazabilidad completa de errores, advertencias e información para facilitar deb
 
 ## 🎯 Características
 
-- ✅ Logs a archivo (`logs/facret.log`) + consola con colores
-- ✅ Rotación automática (10 MB máximo)
+- ✅ Logs a archivo (`%LOCALAPPDATA%\FACRET\logs\facret.log`, ruta en `logic/app_paths.py`) + consola con colores cuando la hay (el `.exe` no tiene consola)
+- ✅ Si la carpeta del log no se puede escribir, la app sigue funcionando sin archivo de registro: el log nunca impide que FACRET abra
+- ✅ Rotación automática (10 MB máximo; `facret.log.1` … `.5`). Cada línea lleva fecha y hora
+- La ubicación anterior (`facret/logs/`) ya no se usa; los registros viejos quedan ahí
 - ✅ 5 niveles: DEBUG, INFO, WARNING, ERROR, CRITICAL
 - ✅ Timestamps y nombres de módulo
 - ✅ DEBUG siempre a archivo; consola respeta nivel configurado

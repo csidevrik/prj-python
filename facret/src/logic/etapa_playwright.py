@@ -14,6 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Callable
 
+from logic.app_paths import etapa_loads_dir
 from logic.etapa_orden_datos import DatosOrden
 from logic.etapa_reglas import (
     diferencia,
@@ -106,14 +107,13 @@ class ListaDeOrdenesVacia(Exception):
 
 
 TIMEOUT_GUARDADO_CREAR_MS = 90 * 1000
-CARPETA_EVIDENCIA = Path(__file__).resolve().parents[2] / "data" / "informes" / "cargas"
-
-
 def guardar_evidencia(pagina: Page, nombre: str) -> Path:
-    """Captura y HTML de la página actual, para revisar qué respondió el sitio. No hace ninguna acción."""
-    CARPETA_EVIDENCIA.mkdir(parents=True, exist_ok=True)
+    """Captura y HTML de la página actual, para revisar qué respondió el sitio. No hace ninguna acción.
+    Quedan en %APPDATA%\\FACRET\\data\\informes\\cargas (logic/app_paths.py)."""
+    carpeta = etapa_loads_dir()       # se calcula al guardar, no al importar el módulo
+    carpeta.mkdir(parents=True, exist_ok=True)
     marca = datetime.now().strftime("%Y%m%d_%H%M%S")
-    ruta = CARPETA_EVIDENCIA / f"{nombre}_{marca}"
+    ruta = carpeta / f"{nombre}_{marca}"
     pagina.screenshot(path=f"{ruta}.jpg", type="jpeg", quality=70, full_page=True)
     Path(f"{ruta}.html").write_text(pagina.content(), encoding="utf-8")
     return ruta

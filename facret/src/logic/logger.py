@@ -4,7 +4,10 @@
 """
 Único sistema de logging de FACRET.
 
-Todo queda en facret/logs/facret.log (y en la consola):
+Todo queda en %LOCALAPPDATA%\\FACRET\\logs\\facret.log (ruta en logic/app_paths.py) y en la
+consola cuando la hay. Cada línea lleva fecha y hora; al llegar a 10 MB el archivo pasa a
+facret.log.1 (se guardan 5). Si la carpeta no se puede escribir, la app sigue funcionando
+sin archivo de registro: el log nunca impide que FACRET abra.
   - INFO     arranque, páginas abiertas, acciones y sus resultados
   - WARNING  algo inesperado que no detiene el trabajo
   - ERROR    fallas, con el detalle completo del error
@@ -22,10 +25,11 @@ import sys
 import threading
 from pathlib import Path
 
+from logic.app_paths import log_file as _log_file
+
 RAIZ = "facret"
-LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
 # FACRET_LOG_FILE permite otro archivo (las pruebas lo usan para no escribir en el log real).
-LOG_FILE = Path(os.environ.get("FACRET_LOG_FILE") or LOG_DIR / "facret.log")
+LOG_FILE = _log_file()
 FORMATO = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 FORMATO_FECHA = "%Y-%m-%d %H:%M:%S"
 
@@ -57,18 +61,28 @@ def setup_logging(level: int = logging.INFO, log_file: Path | None = None) -> lo
     logger.propagate = False
 
     ruta = Path(log_file) if log_file else LOG_FILE
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    archivo = logging.handlers.RotatingFileHandler(
-        ruta, maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8",
-    )
-    archivo.setLevel(logging.DEBUG)
-    archivo.setFormatter(logging.Formatter(FORMATO, datefmt=FORMATO_FECHA))
-    logger.addHandler(archivo)
+    try:
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        archivo = logging.handlers.RotatingFileHandler(
+            ruta, maxBytes=10 * 1024 * 1024, backupCount=5, encoding="utf-8",
+        )
+        archivo.setLevel(logging.DEBUG)
+        archivo.setFormatter(logging.Formatter(FORMATO, datefmt=FORMATO_FECHA))
+        logger.addHandler(archivo)
+        file_error = None
+    except OSError as ex:            # sin permiso, disco lleno…: seguir sin archivo de registro
+        file_error = ex
 
-    consola = logging.StreamHandler()
-    consola.setLevel(level)
-    consola.setFormatter(ColoredFormatter(FORMATO, datefmt=FORMATO_FECHA))
-    logger.addHandler(consola)
+    # El .exe no tiene consola (sys.stderr es None): solo se agrega si existe
+    if sys.stderr is not None:
+        consola = logging.StreamHandler()
+        consola.setLevel(level)
+        consola.setFormatter(ColoredFormatter(FORMATO, datefmt=FORMATO_FECHA))
+        logger.addHandler(consola)
+    if not logger.handlers:
+        logger.addHandler(logging.NullHandler())
+    if file_error:
+        logger.warning("No se pudo abrir el registro %s (%s): se sigue sin archivo de registro", ruta, file_error)
     return logger
 
 

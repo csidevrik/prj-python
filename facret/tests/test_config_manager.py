@@ -93,4 +93,4 @@ def test_damaged_old_config_is_not_copied(cfg):
 
 
 def test_tests_never_point_at_the_real_appdata():
-    assert "facret_pruebas" in str(cm._config_dir())
+    assert "facret_pruebas" in str(cm.CONFIG_PATH)

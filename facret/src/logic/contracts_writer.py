@@ -13,12 +13,14 @@ import json
 from pathlib import Path
 from datetime import datetime
 
-_CONTRACTS_DIR = Path(__file__).parent.parent.parent / "data" / "contracts"
+from logic.app_paths import seed_from_project
+
+# Los contratos viven en %APPDATA%\FACRET\data\contracts (ver logic/app_paths.py)
 
 
 def _find_contract_file(cod_serv: str) -> Path | None:
     """Busca el archivo .json que contiene el servicio dado."""
-    for path in _CONTRACTS_DIR.glob("*.json"):
+    for path in seed_from_project("contracts").glob("*.json"):
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
         for grupo in raw.get("grupos", []):

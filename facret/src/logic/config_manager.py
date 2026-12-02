@@ -30,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict
 
+from logic.app_paths import config_dir
 from logic.logger import get_logger
 
 logger = get_logger(__name__)
@@ -37,15 +38,7 @@ logger = get_logger(__name__)
 FILE_NAME = "facs_config.json"
 
 
-def _config_dir() -> Path:
-    override = os.environ.get("FACRET_CONFIG_DIR")
-    if override:
-        return Path(override)
-    appdata = os.environ.get("APPDATA")
-    return (Path(appdata) if appdata else Path.home() / "AppData" / "Roaming") / "FACRET"
-
-
-CONFIG_PATH = _config_dir() / FILE_NAME
+CONFIG_PATH = config_dir() / FILE_NAME        # la carpeta la decide logic/app_paths.py
 LEGACY_PATH = Path(__file__).parent.parent / "config" / FILE_NAME   # ubicación anterior (dentro del proyecto)
 
 # Sin datos personales (R9): este archivo se publica en GitHub y quedará dentro del .exe.

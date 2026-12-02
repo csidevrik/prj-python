@@ -10,7 +10,9 @@ Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.m
 - [x] **B:** configuración en `%APPDATA%\FACRET`, con guardado seguro y recuperación si se daña.
 - [x] **B2:** "Acerca de FACRET" como ventana flotante desde el menú "…" del pie (sale de Configuración).
 - [x] **B3:** Configuración armada desde una lista de opciones (`config/settings_schema.py`, al estilo VS Code), con la sección "Datos" (carpeta de trabajo, Outlook) y la ubicación del archivo solo a la vista.
-- [ ] El log (`logs/facret.log`) también debe salir de la carpeta del programa antes del .exe (paso D).
+- [x] **D0:** cada cosa en su carpeta de Windows (`logic/app_paths.py`): log en `%LOCALAPPDATA%\FACRET\logs`, contratos y evidencias de la carga en `%APPDATA%\FACRET\data` (02/12/2026).
+- [ ] Informes del clasificador automático (`data/informes/`: `informe_*.csv`, `procesados.json`, `tarea.log`) y reportes de los scripts (`reportes/`) siguen dentro del proyecto. Moverlos con su propia decisión: el clasificador es una tarea programada (R4, R5).
+- [ ] El .exe debe traer los contratos iniciales (`data/agencias.json`, `data/contracts/`) para la primera vez en una PC nueva; hoy, sin ellos, Contratos ETAPA abre vacía.
 - [ ] **C:** CI en GitHub Actions: `pytest` en Windows en cada push.
 - [ ] **D:** el .exe con `flet pack`, probado en otra PC (consultar SmartScreen con TI del trabajo).
 - [ ] **E:** CD: etiqueta `vX.Y.Z` → GitHub compila y publica el .exe en Releases.

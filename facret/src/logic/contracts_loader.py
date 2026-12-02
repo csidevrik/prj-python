@@ -1,19 +1,21 @@
 import json
-from pathlib import Path
 from models.models import (
     Agencia, Evento, Upgrade,
     EnlaceInternet, EnlaceDatos, EnlaceHousing,
     GrupoServicios, Contrato,
 )
+from logic.app_paths import seed_from_project
 
-_DATA_DIR = Path(__file__).parent.parent.parent / "data"
-_AGENCIAS_FILE = _DATA_DIR / "agencias.json"
-_CONTRACTS_DIR = _DATA_DIR / "contracts"
+# Datos en %APPDATA%\FACRET\data (ver logic/app_paths.py). La primera vez se copian los
+# que había dentro del proyecto (facret/data/); si no hay ninguno, la lista queda vacía.
 
 
 def load_agencias() -> dict[str, Agencia]:
-    """Carga el catálogo maestro de agencias."""
-    with open(_AGENCIAS_FILE, encoding="utf-8") as f:
+    """Carga el catálogo maestro de agencias ({} si todavía no hay catálogo)."""
+    path = seed_from_project("agencias.json")
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as f:
         raw = json.load(f)
     return {k: Agencia(**v) for k, v in raw.items()}
 
@@ -135,7 +137,7 @@ def load_contratos() -> list[Contrato]:
     """Carga todos los contratos de data/contracts/*.json con agencias resueltas."""
     agencias = load_agencias()
     contratos = []
-    for path in sorted(_CONTRACTS_DIR.glob("*.json")):
+    for path in sorted(seed_from_project("contracts").glob("*.json")):
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
         contratos.append(_parse_contrato(raw, agencias))
