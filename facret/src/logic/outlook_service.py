@@ -16,118 +16,118 @@ Rutas que entiende:
 
 COM y los hilos: los objetos de Outlook solo valen en el hilo donde se crearon. Por
 eso cada operación pública abre su propia conexión (`_sesion`) y devuelve datos
-simples (`NodoCarpeta`), nunca objetos de Outlook. Para pruebas se inyecta un
+simples (`FolderNode`), nunca objetos de Outlook. Para pruebas se inyecta un
 `namespace` falso.
 """
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Optional
 
-BANDEJA_ENTRADA = 6   # olFolderInbox
-TIPO_CORREO = 0       # olMailItem: DefaultItemType de las carpetas de correo
+INBOX = 6   # olFolderInbox
+MAIL_ITEM_TYPE = 0       # olMailItem: DefaultItemType de las carpetas de correo
 
 
-class CarpetaNoEncontrada(ValueError):
+class FolderNotFound(ValueError):
     """La ruta de Outlook pide una carpeta que no existe."""
 
 
 @dataclass(frozen=True)
-class NodoCarpeta:
-    nombre: str
-    ruta: str                 # ruta completa: \\cuenta\Inbox\CONTRACT
-    cantidad: Optional[int]   # correos y otros elementos; None si no se pudo leer
-    tiene_hijas: bool
-    nivel: int                # 0 = cuenta, 1 = bandeja, 2…
+class FolderNode:
+    name: str
+    path: str                 # ruta completa: \\cuenta\Inbox\CONTRACT
+    count: Optional[int]   # correos y otros elementos; None si no se pudo leer
+    has_children: bool
+    level: int                # 0 = cuenta, 1 = bandeja, 2…
 
 
 # ── Recorrido (sin conexión propia: reciben objetos de Outlook o falsos) ─────
 
-def _hijas(carpeta) -> list:
+def _children(folder) -> list:
     """Subcarpetas directas (las colecciones COM empiezan en 1)."""
-    return [carpeta.Folders.Item(i) for i in range(1, carpeta.Folders.Count + 1)]
+    return [folder.Folders.Item(i) for i in range(1, folder.Folders.Count + 1)]
 
 
-MARCA_OCULTA = "http://schemas.microsoft.com/mapi/proptag/0x10F4000B"   # PR_ATTR_HIDDEN
+HIDDEN_FLAG = "http://schemas.microsoft.com/mapi/proptag/0x10F4000B"   # PR_ATTR_HIDDEN
 
 
-def _es_oculta(carpeta) -> bool:
+def _is_hidden(folder) -> bool:
     """Carpetas internas de Outlook (p. ej. "Quick Step Settings"). Si la marca no existe, es visible."""
     try:
-        return bool(carpeta.PropertyAccessor.GetProperty(MARCA_OCULTA))
+        return bool(folder.PropertyAccessor.GetProperty(HIDDEN_FLAG))
     except Exception:
         return False
 
 
-def _es_de_correo(carpeta) -> bool:
+def _is_mail_folder(folder) -> bool:
     """Carpeta de correo visible: deja fuera Calendario, Contactos, Tareas, Notas y las ocultas."""
     try:
-        tipo = getattr(carpeta, "DefaultItemType", TIPO_CORREO)
+        item_type = getattr(folder, "DefaultItemType", MAIL_ITEM_TYPE)
     except Exception:
-        tipo = TIPO_CORREO
-    return tipo == TIPO_CORREO and not _es_oculta(carpeta)
+        item_type = MAIL_ITEM_TYPE
+    return item_type == MAIL_ITEM_TYPE and not _is_hidden(folder)
 
 
-def _partes(ruta: str) -> list[str]:
-    return [p.strip() for p in ruta.strip().strip("\\").split("\\") if p.strip()]
+def _parts(path: str) -> list[str]:
+    return [p.strip() for p in path.strip().strip("\\").split("\\") if p.strip()]
 
 
-def es_ruta_completa(ruta: str) -> bool:
-    return ruta.strip().startswith("\\\\")
+def is_full_path(path: str) -> bool:
+    return path.strip().startswith("\\\\")
 
 
-def _bajar(desde, partes: list[str], recorrido: str):
+def _descend(start, parts: list[str], walked: str):
     """Baja por `partes` desde la carpeta `desde`; los nombres no distinguen mayúsculas."""
-    actual = desde
-    for parte in partes:
-        hijas = _hijas(actual)
-        encontrada = next((h for h in hijas if h.Name.lower() == parte.lower()), None)
-        if encontrada is None:
-            disponibles = ", ".join(h.Name for h in hijas) or "(ninguna)"
-            raise CarpetaNoEncontrada(
-                f'no existe la carpeta "{parte}" dentro de {recorrido}. '
-                f'Carpetas disponibles: {disponibles}. Corrígela con "Editar" en Origen.'
+    current = start
+    for part in parts:
+        children = _children(current)
+        found = next((h for h in children if h.Name.lower() == part.lower()), None)
+        if found is None:
+            available = ", ".join(h.Name for h in children) or "(ninguna)"
+            raise FolderNotFound(
+                f'no existe la carpeta "{part}" dentro de {walked}. '
+                f'Carpetas disponibles: {available}. Corrígela con "Editar" en Origen.'
             )
-        actual, recorrido = encontrada, f"{recorrido}\\{encontrada.Name}"
-    return actual
+        current, walked = found, f"{walked}\\{found.Name}"
+    return current
 
 
-def navegar_carpeta(bandeja, ruta: str):
+def navigate_folder(inbox, path: str):
     """Ruta corta desde la Bandeja de entrada ("Inbox" inicial opcional)."""
-    partes = _partes(ruta)
-    if partes and partes[0].lower() == "inbox":
-        partes = partes[1:]
-    return _bajar(bandeja, partes, "Inbox")
+    parts = _parts(path)
+    if parts and parts[0].lower() == "inbox":
+        parts = parts[1:]
+    return _descend(inbox, parts, "Inbox")
 
 
-def obtener_carpeta(namespace, ruta: str):
+def get_folder(namespace, path: str):
     """Devuelve la carpeta de Outlook para una ruta corta o completa."""
-    if not es_ruta_completa(ruta):
-        return navegar_carpeta(namespace.GetDefaultFolder(BANDEJA_ENTRADA), ruta)
-    cuenta, *resto = _partes(ruta)
-    raiz = _bajar(namespace, [cuenta], "Outlook")   # namespace.Folders = cuentas y archivos .pst
-    return _bajar(raiz, resto, f"\\\\{raiz.Name}")
+    if not is_full_path(path):
+        return navigate_folder(namespace.GetDefaultFolder(INBOX), path)
+    account, *rest = _parts(path)
+    root = _descend(namespace, [account], "Outlook")   # namespace.Folders = cuentas y archivos .pst
+    return _descend(root, rest, f"\\\\{root.Name}")
 
 
-def acortar_ruta(ruta: str, bandeja_principal: str) -> str:
+def shorten_path(path: str, main_inbox: str) -> str:
     """Ruta completa → "Inbox\\…" si está dentro de `bandeja_principal`; si no, sin cambios."""
-    bandeja = bandeja_principal.rstrip("\\")
-    if ruta.lower() == bandeja.lower():
+    inbox = main_inbox.rstrip("\\")
+    if path.lower() == inbox.lower():
         return "Inbox"
-    if ruta.lower().startswith(bandeja.lower() + "\\"):
-        return "Inbox" + ruta[len(bandeja):]
-    return ruta
+    if path.lower().startswith(inbox.lower() + "\\"):
+        return "Inbox" + path[len(inbox):]
+    return path
 
 
-def _nodo(carpeta, ruta: str, nivel: int) -> NodoCarpeta:
+def _node(folder, path: str, level: int) -> FolderNode:
     try:
-        cantidad = carpeta.Items.Count
+        count = folder.Items.Count
     except Exception:
-        cantidad = None   # algunas carpetas especiales no dejan leer sus elementos
+        count = None   # algunas carpetas especiales no dejan leer sus elementos
     try:
-        tiene_hijas = any(_es_de_correo(h) for h in _hijas(carpeta))
+        has_children = any(_is_mail_folder(h) for h in _children(folder))
     except Exception:
-        tiene_hijas = False
-    return NodoCarpeta(nombre=carpeta.Name, ruta=ruta, cantidad=cantidad, tiene_hijas=tiene_hijas, nivel=nivel)
+        has_children = False
+    return FolderNode(name=folder.Name, path=path, count=count, has_children=has_children, level=level)
 
 
 # ── Servicio ────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ class OutlookService:
         self._ns = namespace   # solo para pruebas; en la app cada operación se conecta sola
 
     @contextmanager
-    def _sesion(self):
+    def _session(self):
         if self._ns is not None:
             yield self._ns
             return
@@ -149,35 +149,35 @@ class OutlookService:
         finally:
             pythoncom.CoUninitialize()
 
-    def cuentas(self) -> list[NodoCarpeta]:
+    def accounts(self) -> list[FolderNode]:
         """Cuentas y archivos de datos (.pst) de Outlook: la raíz del árbol."""
-        with self._sesion() as ns:
-            return [_nodo(c, f"\\\\{c.Name}", 0) for c in _hijas(ns)]
+        with self._session() as ns:
+            return [_node(c, f"\\\\{c.Name}", 0) for c in _children(ns)]
 
-    def subcarpetas(self, ruta: str) -> list[NodoCarpeta]:
+    def subfolders(self, path: str) -> list[FolderNode]:
         """Subcarpetas de correo directas de la carpeta `ruta` (corta o completa)."""
-        with self._sesion() as ns:
-            completa = self._a_completa(ns, ruta)
-            carpeta = obtener_carpeta(ns, completa)
-            nivel = len(_partes(completa))
-            return [_nodo(h, f"{completa}\\{h.Name}", nivel) for h in _hijas(carpeta) if _es_de_correo(h)]
+        with self._session() as ns:
+            full = self._to_full(ns, path)
+            folder = get_folder(ns, full)
+            level = len(_parts(full))
+            return [_node(h, f"{full}\\{h.Name}", level) for h in _children(folder) if _is_mail_folder(h)]
 
-    def ruta_completa(self, ruta: str) -> str:
+    def full_path(self, path: str) -> str:
         """Convierte una ruta corta (Inbox\\…) en completa (\\\\cuenta\\Inbox\\…)."""
-        with self._sesion() as ns:
-            return self._a_completa(ns, ruta)
+        with self._session() as ns:
+            return self._to_full(ns, path)
 
-    def ruta_corta(self, ruta: str) -> str:
+    def short_path(self, path: str) -> str:
         """Si `ruta` está dentro de la Bandeja de entrada principal, la devuelve como "Inbox\\…";
         si no (otra cuenta, Enviados…), la deja completa."""
-        return acortar_ruta(ruta, self.ruta_completa("Inbox"))
+        return shorten_path(path, self.full_path("Inbox"))
 
     @staticmethod
-    def _a_completa(ns, ruta: str) -> str:
-        if es_ruta_completa(ruta):
-            return "\\\\" + "\\".join(_partes(ruta))
-        partes = _partes(ruta)
-        if partes and partes[0].lower() == "inbox":
-            partes = partes[1:]
-        bandeja = ns.GetDefaultFolder(BANDEJA_ENTRADA).FolderPath.rstrip("\\")
-        return "\\".join([bandeja, *partes]) if partes else bandeja
+    def _to_full(ns, path: str) -> str:
+        if is_full_path(path):
+            return "\\\\" + "\\".join(_parts(path))
+        parts = _parts(path)
+        if parts and parts[0].lower() == "inbox":
+            parts = parts[1:]
+        inbox = ns.GetDefaultFolder(INBOX).FolderPath.rstrip("\\")
+        return "\\".join([inbox, *parts]) if parts else inbox

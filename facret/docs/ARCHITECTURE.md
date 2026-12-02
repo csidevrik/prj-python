@@ -59,9 +59,9 @@ components/
 ├── working_folder_panel.py    # panel con la carpeta de trabajo
 ├── settings_panel.py          # temas + acerca de
 ├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
-├── icono.py                   # icono("nombre"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
-├── panel.py                   # estilo compacto: encabezado, dos columnas, títulos, botones, Registro, ventana_flotante (FUI)
-└── selector_carpetas_outlook.py  # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
+├── icon.py                    # icon("name"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
+├── panel.py                   # estilo compacto: page_header, two_column_page, títulos, botones, ActivityLog, floating_window (FUI)
+└── outlook_folder_picker.py   # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
 
 pages/
 ├── home_page.py               # página principal
@@ -72,7 +72,7 @@ pages/
 
 **Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
 
-**Estilo "Expediente" (en curso):** `AppTheme.get_theme()` fija para TODA la app la letra (Barlow), y el aspecto por defecto de botones, diálogos (velo crema), tooltips, divisores y barras de desplazamiento; `AppTheme.FUENTES` registra las fuentes. Un control solo se ve distinto si su código lo pide, y eso es lo que se va quitando página por página. Gestión FACS y Download FACS ya se arman con `components/panel.py`; las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
+**Estilo "Expediente" (en curso):** `AppTheme.get_theme()` fija para TODA la app la letra (Barlow), y el aspecto por defecto de botones, diálogos (velo crema), tooltips, divisores y barras de desplazamiento; `AppTheme.FONTS` registra las fuentes y `AppTheme.apply_palette()` la paleta de colores (`PALETTES`). Un control solo se ve distinto si su código lo pide, y eso es lo que se va quitando página por página. Gestión FACS y Download FACS ya se arman con `components/panel.py`; las medidas salen de `AppTheme` (`SPACE_*`, `RADIUS`, `ROW_HEIGHT`, `TEXT*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icon("name")`.
 
 ### Nivel 3: Lógica de negocio (`logic/`)
 
@@ -166,14 +166,14 @@ save_config({"carpeta_trabajo": path}) → page.data["on_config_change"]()
 ### Outlook: un solo servicio
 
 ```
-pages/facs_downloader_page ──► components/selector_carpetas_outlook ──┐
+pages/facs_downloader_page ──► components/outlook_folder_picker ──────┐
 logic/facs_downloader ────────────────────────────────────────────────┼─► logic/outlook_service ─► Outlook (COM)
 logic/outlook_reader (clasificador) ··· pasará después ················┤
 notificaciones por correo (futuro: enviar_correo) ·····················┘
 ```
 
 - Cada operación del servicio abre su propia conexión COM, así se puede llamar desde cualquier hilo.
-- Devuelve datos simples (`NodoCarpeta`), nunca objetos de Outlook; las pruebas usan un Outlook falso.
+- Devuelve datos simples (`FolderNode`), nunca objetos de Outlook; las pruebas usan un Outlook falso.
 - Rutas: cortas (`Inbox\...`, Bandeja de entrada principal) o completas (`\\cuenta\...`, cualquier cuenta o bandeja).
 
 ### Ventanas flotantes sobre un diálogo
@@ -208,6 +208,16 @@ Outlook ──(clasificador, cada hora)──► FACS\TELECOM
 3. **Tema centralizado:** `ft.Text("Hola", color=T.PRIMARY)` en lugar de colores escritos a mano.
 4. **Comunicación con eventos** vía `page.data`: `on_navigate`, `on_theme_change`, `on_config_change`.
 5. **Un solo logger** (`logic/logger.py`): todo llega a `logs/facret.log`.
+6. **Nombres de código en inglés; textos en español** (regla R12 de `claudio.md`): `apply_palette()`, pero "Restablecer predeterminada" en pantalla.
+7. **Reutilizar antes de escribir** (regla R13). Cada conocimiento vive en un solo lugar y los demás lo piden:
+
+   | Conocimiento | Dónde vive | Quién lo usa |
+   |---|---|---|
+   | Qué colores tiene una paleta y cómo se aplica | `AppTheme.apply_palette()` en `config/theme.py` | Configuración (al elegir), `gui.py` (al arrancar), pruebas |
+   | Cómo se ve un panel, un título de grupo, un registro | `components/panel.py` | Gestión FACS, Download FACS, selector de carpetas |
+   | Cómo se recorre Outlook | `logic/outlook_service.py` | Descarga, selector de carpetas (y luego el clasificador) |
+
+   **Ejemplo:** antes, el panel de Configuración copiaba a mano 5 colores de la paleta al tema. Cambiaban solo esos 5, la paleta no se guardaba y `gui.py` no podía reutilizar esa copia al arrancar. Ahora el panel pide `AppTheme.apply_palette(name)`: el tema cambia **todos** sus colores, y la misma función sirve en los tres lugares.
 
 ### ¿Por qué estas herramientas?
 - **Flet:** interfaz de escritorio desde Python, Material Design 3, sin JavaScript.

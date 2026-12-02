@@ -4,9 +4,9 @@
 import flet as ft
 import threading
 from config.theme import AppTheme as T
-from components.icono import icono
-from components.panel import (Registro, encabezado_pagina, pagina_dos_columnas, separador_grupo,
-                              titulo_grupo, titulo_panel)
+from components.icon import icon
+from components.panel import (ActivityLog, page_header, two_column_page, group_separator,
+                              group_title, panel_title)
 from logic import facs_manager as fm
 from logic.config_manager import load_config
 from logic.logger import get_logger
@@ -17,14 +17,14 @@ logger = get_logger(__name__)
 # ── Definición de acciones ─────────────────────────────────────────────────────
 # Para agregar una acción nueva: añade un dict aquí.
 #   grupo     → paso del trabajo en que aparece (ver GRUPOS)
-#   icon      → nombre del ícono en components/icono.py (Codicons)
+#   icon      → nombre del ícono en components/icon.py (Codicons)
 #   peligrosa → True si borra o renombra archivos: pide confirmación antes de ejecutar
-GRUPOS = ["Revisar", "Limpiar", "Renombrar", "Procesar"]
+GROUPS = ["Revisar", "Limpiar", "Renombrar", "Procesar"]
 
 ACTIONS = [
     {
         "key":   "firefox",
-        "grupo": "Revisar",
+        "group": "Revisar",
         "label": "Ver PDFs en Firefox",
         "desc":  "Abre todos los PDFs de la carpeta en Firefox, ordenados por fecha de modificación.",
         "icon":  "file-pdf",
@@ -32,7 +32,7 @@ ACTIONS = [
     },
     {
         "key":   "chrome",
-        "grupo": "Revisar",
+        "group": "Revisar",
         "label": "Ver PDFs en Chrome",
         "desc":  "Abre todos los PDFs de la carpeta en Chrome, ordenados por fecha de modificación.",
         "icon":  "file-pdf",
@@ -40,43 +40,43 @@ ACTIONS = [
     },
     {
         "key":   "dupes",
-        "grupo": "Limpiar",
+        "group": "Limpiar",
         "label": "Eliminar duplicados",
         "desc":  "Detecta y elimina archivos duplicados por hash SHA-256. Conserva el más antiguo.",
         "icon":  "trash",
-        "peligrosa": True,
+        "dangerous": True,
         "fn":    lambda folder, log: fm.remove_duplicate_files(folder, log),
     },
     {
         "key":   "prefix",
-        "grupo": "Limpiar",
+        "group": "Limpiar",
         "label": 'Quitar prefijo "RIDE_"',
         "desc":  'Renombra todos los PDFs quitando el prefijo "RIDE_" del nombre.',
         "icon":  "whole-word",
-        "peligrosa": True,
+        "dangerous": True,
         "fn":    lambda folder, log: fm.remove_prefix_files_pdf(folder, "RIDE_", log),
     },
     {
         "key":   "rename",
-        "grupo": "Renombrar",
+        "group": "Renombrar",
         "label": "Renombrar con XML",
         "desc":  "Renombra pares XML+PDF usando los atributos del XML (estab, ptoEmi, secuencial, instalación).",
         "icon":  "rename",
-        "peligrosa": True,
+        "dangerous": True,
         "fn":    lambda folder, log: fm.rename_files_with_attributes(folder, log),
     },
     {
         "key":   "rename_no_prefix",
-        "grupo": "Renombrar",
+        "group": "Renombrar",
         "label": "Renombrar sin prefijo FAC",
         "desc":  "Renombra facturas solo con el número compuesto para sistema interno: 001003001234",
         "icon":  "symbol-numeric",
-        "peligrosa": True,
+        "dangerous": True,
         "fn":    lambda folder, log: fm.rename_files_without_prefix(folder, log),
     },
     {
         "key":   "proc_fac",
-        "grupo": "Procesar",
+        "group": "Procesar",
         "label": "Procesar documentos XML",
         "desc":  "Detecta y procesa facturas + notas de crédito de ETAPA EP. Genera JSON + CSV ordenados por código.",
         "icon":  "file-code",
@@ -84,7 +84,7 @@ ACTIONS = [
     },
     {
         "key":   "proc_ret",
-        "grupo": "Procesar",
+        "group": "Procesar",
         "label": "Procesar retenciones XML",
         "desc":  "Limpia y procesa XMLs de retenciones. Genera retenciones.json + retenciones.csv.",
         "icon":  "file-text",
@@ -92,45 +92,45 @@ ACTIONS = [
     },
 ]
 
-_ANCHO_ACCIONES = 300
+_ACTIONS_WIDTH = 300
 
 
 class FacsManagerPage:
     def __init__(self, page: ft.Page):
         self.page = page
         self._running = False
-        self._filas: list[ft.Container] = []   # filas de acciones, para desactivarlas
-        self._registro = Registro(logger)
+        self._rows: list[ft.Container] = []   # filas de acciones, para desactivarlas
+        self._activity_log = ActivityLog(logger)
 
     # ── Build ──────────────────────────────────────────────────────────────
 
     def build(self) -> ft.Control:
-        return pagina_dos_columnas(
-            encabezado_pagina("folder-library", "Gestión FACS",
+        return two_column_page(
+            page_header("folder-library", "Gestión FACS",
                               "Procesamiento de facturas y retenciones XML del SRI Ecuador"),
             self._build_actions_panel(),
-            self._registro.build(),
-            ancho_izquierdo=_ANCHO_ACCIONES,
+            self._activity_log.build(),
+            left_width=_ACTIONS_WIDTH,
         )
 
     # ── Acciones ───────────────────────────────────────────────────────────
 
     def _build_actions_panel(self):
-        controles = [titulo_panel("play-circle", "Acciones")]
-        for n, grupo in enumerate(GRUPOS, start=1):
+        widgets = [panel_title("play-circle", "Acciones")]
+        for n, group in enumerate(GROUPS, start=1):
             if n > 1:
-                controles.append(separador_grupo())
-            controles.append(titulo_grupo(n, grupo))
+                widgets.append(group_separator())
+            widgets.append(group_title(n, group))
             for action in ACTIONS:
-                if action["grupo"] == grupo:
-                    fila = self._build_action_row(action)
-                    self._filas.append(fila)
-                    controles.append(fila)
+                if action["group"] == group:
+                    row = self._build_action_row(action)
+                    self._rows.append(row)
+                    widgets.append(row)
 
         return ft.Container(
-            content=ft.Column(controles, spacing=0, tight=True),
+            content=ft.Column(widgets, spacing=0, tight=True),
             **T.get_panel_style(),
-            padding=ft.padding.only(bottom=T.ESPACIO_XS),
+            padding=ft.padding.only(bottom=T.SPACE_XS),
         )
 
     def _build_action_row(self, action: dict) -> ft.Container:
@@ -139,30 +139,30 @@ class FacsManagerPage:
             e.control.update()
 
         tooltip = action["desc"]
-        if action.get("peligrosa"):
+        if action.get("dangerous"):
             tooltip += "\nPide confirmación antes de ejecutar."
         return ft.Container(
             content=ft.Row(
                 [
-                    icono(action["icon"], size=16, color=T.PRIMARY),
-                    ft.Text(action["label"], size=T.TEXTO, color=T.ON_SURFACE, expand=True),
+                    icon(action["icon"], size=16, color=T.PRIMARY),
+                    ft.Text(action["label"], size=T.TEXT, color=T.ON_SURFACE, expand=True),
                 ],
-                spacing=T.ESPACIO_S,
+                spacing=T.SPACE_S,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            height=T.ALTO_FILA,
-            margin=ft.margin.symmetric(horizontal=T.ESPACIO_XS),
-            padding=ft.padding.only(left=T.ESPACIO_L, right=T.ESPACIO_S),
-            border_radius=T.RADIO,
+            height=T.ROW_HEIGHT,
+            margin=ft.margin.symmetric(horizontal=T.SPACE_XS),
+            padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S),
+            border_radius=T.RADIUS,
             tooltip=tooltip,
             on_hover=on_hover,
-            on_click=lambda e, a=action: self._pedir_ejecucion(a),
+            on_click=lambda e, a=action: self._request_run(a),
             ink=True,
         )
 
     # ── Action execution ───────────────────────────────────────────────────
 
-    def _pedir_ejecucion(self, action: dict):
+    def _request_run(self, action: dict):
         folder = load_config().get("carpeta_trabajo", "").strip()
         if not folder:
             self._log("Selecciona una carpeta de trabajo desde el panel superior.")
@@ -170,34 +170,34 @@ class FacsManagerPage:
         if self._running:
             self._log("Hay una accion en curso. Espera a que termine.")
             return
-        if not action.get("peligrosa"):
+        if not action.get("dangerous"):
             self._run_action(action, folder)
             return
 
-        def cerrar(e, ejecutar: bool):
+        def close(e, run: bool):
             self.page.close(dlg)
-            if ejecutar:
+            if run:
                 self._run_action(action, folder)
 
         dlg = ft.AlertDialog(
             modal=True,
-            title=ft.Text(f"¿{action['label']}?", size=T.TEXTO_TITULO, weight=ft.FontWeight.W_600),
+            title=ft.Text(f"¿{action['label']}?", size=T.TEXT_TITLE, weight=ft.FontWeight.W_600),
             content=ft.Column(
                 [
-                    ft.Text(action["desc"], size=T.TEXTO),
-                    ft.Text("Carpeta:", size=T.TEXTO_CHICO, color=T.ON_SURFACE_VARIANT),
-                    ft.Text(folder, size=T.TEXTO, weight=ft.FontWeight.W_600, selectable=True),
+                    ft.Text(action["desc"], size=T.TEXT),
+                    ft.Text("Carpeta:", size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
+                    ft.Text(folder, size=T.TEXT, weight=ft.FontWeight.W_600, selectable=True),
                 ],
-                spacing=T.ESPACIO_S,
+                spacing=T.SPACE_S,
                 tight=True,
                 width=420,
             ),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda e: cerrar(e, False)),
-                ft.FilledButton("Sí, ejecutar", on_click=lambda e: cerrar(e, True)),
+                ft.TextButton("Cancelar", on_click=lambda e: close(e, False)),
+                ft.FilledButton("Sí, ejecutar", on_click=lambda e: close(e, True)),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
-            shape=ft.RoundedRectangleBorder(radius=T.RADIO * 2),
+            shape=ft.RoundedRectangleBorder(radius=T.RADIUS * 2),
         )
         self.page.open(dlg)
 
@@ -216,20 +216,20 @@ class FacsManagerPage:
             logger.info("Acción terminada: %s", action["label"])
         except Exception as ex:
             logger.exception("Falló la acción %s en %s", action["label"], folder)
-            self._mostrar(f"Error: {ex}")
+            self._show(f"Error: {ex}")
         finally:
             self._set_running(False)
 
-    def _set_running(self, valor: bool):
+    def _set_running(self, value: bool):
         """Mientras una acción corre, las demás se ven apagadas y no responden."""
-        self._running = valor
-        for fila in self._filas:
-            fila.disabled = valor
-            fila.opacity = 0.45 if valor else 1
-            fila.bgcolor = None
+        self._running = value
+        for row in self._rows:
+            row.disabled = value
+            row.opacity = 0.45 if value else 1
+            row.bgcolor = None
         try:
-            for fila in self._filas:
-                fila.update()
+            for row in self._rows:
+                row.update()
         except Exception:
             pass
 
@@ -237,7 +237,7 @@ class FacsManagerPage:
 
     def _log(self, msg: str):
         """Muestra el mensaje en el panel y lo deja en logs/facret.log."""
-        self._registro.log(msg)
+        self._activity_log.log(msg)
 
-    def _mostrar(self, msg: str):
-        self._registro.mostrar(msg)
+    def _show(self, msg: str):
+        self._activity_log.show(msg)

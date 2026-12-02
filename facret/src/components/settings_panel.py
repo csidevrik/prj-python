@@ -5,75 +5,24 @@
 Panel de configuración de FACRET.
 Sección principal: selector visual de paleta de colores.
 
-Cómo funciona el cambio de tema:
-  - Se actualizan los atributos de clase en AppTheme (PRIMARY, SEED, etc.)
-  - Se llama page.theme = AppTheme.get_theme() → Flet refresca su color scheme
-  - Los widgets ya construidos (sidebar, header) mantienen sus colores hasta
-    que se recargan. La forma más limpia de aplicar el tema completo es
-    reiniciando la vista o navegando a otra pantalla y volviendo.
+Cómo funciona el cambio de paleta:
+  - Las paletas están en config/theme.py (PALETTES); aquí solo se muestran.
+  - Al elegir una: AppTheme.apply_palette(name), se guarda en la
+    configuración ("paleta") y se reconstruye la vista con los colores nuevos.
+  - gui.py aplica la paleta guardada al arrancar.
 """
 import flet as ft
-from config.theme import AppTheme as T
+from components.panel import text_button
+from config.theme import DEFAULT_PALETTE, PALETTES, AppTheme as T
+from logic.config_manager import load_config, save_config
+from logic.logger import get_logger
 
-
-# ── Paletas predefinidas ───────────────────────────────────────────────────────
-# Para agregar un tema nuevo: añade un dict con los 4 campos obligatorios.
-PRESET_THEMES = [
-    {
-        "name": "Google Blue",
-        "desc": "Clásico y familiar",
-        "seed":               "#1a73e8",
-        "primary":            "#1a73e8",
-        "primary_container":  "#d3e3fd",
-        "on_surface":         "#3c4043",
-    },
-    {
-        "name": "Teal Verde",
-        "desc": "Fresco y profesional",
-        "seed":               "#0d9488",
-        "primary":            "#0d9488",
-        "primary_container":  "#ccfbf1",
-        "on_surface":         "#134e4a",
-    },
-    {
-        "name": "Índigo",
-        "desc": "Moderno y creativo",
-        "seed":               "#4f46e5",
-        "primary":            "#4f46e5",
-        "primary_container":  "#e0e7ff",
-        "on_surface":         "#1e1b4b",
-    },
-    {
-        "name": "Navy Slate",
-        "desc": "Serio e institucional",
-        "seed":               "#1e40af",
-        "primary":            "#1e40af",
-        "primary_container":  "#dbeafe",
-        "on_surface":         "#1e3a5f",
-    },
-    {
-        "name": "Emerald",
-        "desc": "Natural y calmado",
-        "seed":               "#059669",
-        "primary":            "#059669",
-        "primary_container":  "#d1fae5",
-        "on_surface":         "#064e3b",
-    },
-    {
-        "name": "Rose",
-        "desc": "Cálido y cercano",
-        "seed":               "#e11d48",
-        "primary":            "#e11d48",
-        "primary_container":  "#ffe4e6",
-        "on_surface":         "#4c0519",
-    },
-]
+logger = get_logger(__name__)
 
 
 class SettingsPanel:
     def __init__(self, page: ft.Page):
         self.page = page
-        self._active_seed = T.SEED
         self._status_text = ft.Text("", size=12, color=T.SUCCESS)
 
     # ── Build ─────────────────────────────────────────────────────────────
@@ -163,7 +112,11 @@ class SettingsPanel:
                                 size=14,
                                 weight=ft.FontWeight.W_600,
                                 color=T.ON_SURFACE,
+                                expand=True,
                             ),
+                            text_button("refresh", "Restablecer predeterminada",
+                                        lambda e: self._apply_palette(DEFAULT_PALETTE),
+                                        tooltip=f"Volver a la paleta {DEFAULT_PALETTE}"),
                         ],
                         spacing=8,
                     ),
@@ -174,18 +127,12 @@ class SettingsPanel:
                         color=T.ON_SURFACE_VARIANT,
                     ),
                     ft.Container(height=12),
-                    # Grid de tarjetas de paleta
-                    ft.GridView(
-                        runs_count=3,
-                        max_extent=220,
-                        child_aspect_ratio=1.4,
+                    # Tarjetas de paleta (se acomodan solas al ancho disponible)
+                    ft.Row(
+                        controls=[self._build_theme_card(p) for p in PALETTES],
+                        wrap=True,
                         spacing=12,
                         run_spacing=12,
-                        controls=[
-                            self._build_theme_card(theme)
-                            for theme in PRESET_THEMES
-                        ],
-                        height=300,
                     ),
                     ft.Container(height=8),
                     self._status_text,
@@ -197,7 +144,7 @@ class SettingsPanel:
         )
 
     def _build_theme_card(self, theme: dict) -> ft.Container:
-        is_active = theme["seed"] == self._active_seed
+        is_active = theme["name"] == T.ACTIVE_PALETTE
         primary   = theme["primary"]
         container = theme["primary_container"]
 
@@ -211,8 +158,8 @@ class SettingsPanel:
                 ),
                 # Swatch PRIMARY_CONTAINER
                 ft.Container(bgcolor=container, expand=1),
-                # Swatch SURFACE
-                ft.Container(bgcolor="#ffffff", expand=1),
+                # Swatch fondo de página de la paleta
+                ft.Container(bgcolor=theme["surface_variant"], expand=1),
                 # Swatch ON_SURFACE
                 ft.Container(
                     bgcolor=theme["on_surface"],
@@ -276,10 +223,12 @@ class SettingsPanel:
                 spacing=0,
             ),
             **T.get_card_style(),
+            width=200,
             padding=12,
-            on_click=lambda e, th=theme: self._apply_theme(th),
-            # Borde resaltado si está activo
-            border=ft.border.all(2, primary if is_active else "transparent"),
+            on_click=lambda e, name=theme["name"]: self._apply_palette(name),
+            tooltip=None if is_active else f"Usar la paleta {theme['name']}",
+            # Activa: barra tomate a la izquierda, como lo elegido en el resto de la app
+            border=ft.border.only(left=ft.BorderSide(4, T.ACCENT)) if is_active else None,
         )
 
     # ── About section ─────────────────────────────────────────────────────
@@ -332,20 +281,20 @@ class SettingsPanel:
             padding=20,
         )
 
-    # ── Apply theme ───────────────────────────────────────────────────────
+    # ── Apply palette ─────────────────────────────────────────────────────
 
-    def _apply_theme(self, theme: dict):
-        # 1. Actualizar AppTheme (clase compartida por todos los componentes)
-        T.SEED              = theme["seed"]
-        T.PRIMARY           = theme["primary"]
-        T.PRIMARY_CONTAINER = theme["primary_container"]
-        T.ON_SURFACE        = theme["on_surface"]
-        T.PRIMARY_BLUE      = T.PRIMARY  # alias de compat
+    def _apply_palette(self, name: str):
+        # 1. El tema cambia TODOS sus colores (la lógica vive en config/theme.py)
+        name = T.apply_palette(name)
 
-        # 2. Actualizar el esquema Material de Flet
+        # 2. Guardarla para el próximo arranque, conservando el resto de la configuración
+        config = load_config()
+        config["paleta"] = name
+        save_config(config)
+        logger.info("Paleta de colores: %s", name)
+
+        # 3. Esquema Material de Flet y reconstruir toda la UI con los colores nuevos
         self.page.theme = T.get_theme()
-
-        # 3. Reconstruir toda la UI con los nuevos colores
         on_rebuild = (self.page.data or {}).get("on_theme_change")
         if on_rebuild:
             on_rebuild()

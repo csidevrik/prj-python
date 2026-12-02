@@ -5,57 +5,60 @@
 Piezas del estilo compacto que comparten las páginas de trabajo
 (Gestión FACS, Download FACS):
 
-- titulo_panel(): encabezado de un panel (ícono + título + botón opcional) y una línea.
-- titulo_grupo(): franja de un paso (número en círculo + nombre) con botón opcional.
-- Registro: panel "Registro de actividad" con hora en cada línea; escribe también en logs/facret.log.
+- page_header(), two_column_page(): encabezado y estructura de una página de trabajo.
+- panel_title(): encabezado de un panel (ícono + título + botón opcional) y una línea.
+- group_title(), group_separator(): franja de un paso (número en círculo + nombre) y línea entre pasos.
+- icon_button(), text_button(): botón de solo ícono, y botón chico con ícono + palabra.
+- fui_title(), fui_label(), floating_window(): rasgos FUI (títulos condensados, ventana con esquinas en L).
+- ActivityLog: panel "Registro de actividad" con hora en cada línea; escribe también en logs/facret.log.
 """
 import logging
 from datetime import datetime
 
 import flet as ft
 
-from components.icono import icono
+from components.icon import icon
 from config.theme import AppTheme as T
 
 
-def encabezado_pagina(nombre_icono: str, titulo: str, subtitulo: str) -> ft.Container:
+def page_header(icon_name: str, title: str, subtitle: str) -> ft.Container:
     """Barra de título de una página: ícono + título + subtítulo en una sola línea."""
     return ft.Container(
         content=ft.Row(
             [
-                icono(nombre_icono, size=18, color=T.PRIMARY),
-                ft.Text(titulo, size=T.TEXTO_TITULO, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                ft.Text(subtitulo, size=T.TEXTO_CHICO, color=T.ON_SURFACE_VARIANT),
+                icon(icon_name, size=18, color=T.PRIMARY),
+                ft.Text(title, size=T.TEXT_TITLE, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
+                ft.Text(subtitle, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
             ],
-            spacing=T.ESPACIO_S,
+            spacing=T.SPACE_S,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
-        padding=ft.padding.symmetric(horizontal=T.ESPACIO_L, vertical=T.ESPACIO_M),
+        padding=ft.padding.symmetric(horizontal=T.SPACE_L, vertical=T.SPACE_M),
         bgcolor=T.SURFACE,
     )
 
 
-def pagina_dos_columnas(encabezado: ft.Control, panel_izquierdo: ft.Control, panel_derecho: ft.Control,
-                        ancho_izquierdo: int = 300) -> ft.Container:
+def two_column_page(header: ft.Control, left_panel: ft.Control, right_panel: ft.Control,
+                        left_width: int = 300) -> ft.Container:
     """Estructura común: encabezado arriba; panel de trabajo a la izquierda con su alto
     natural y el panel derecho (registro) con todo el alto disponible."""
     return ft.Container(
         content=ft.Column(
             [
-                encabezado,
+                header,
                 ft.Divider(height=1, color=T.OUTLINE),
                 ft.Container(
                     content=ft.Row(
                         [
-                            ft.Column([panel_izquierdo], width=ancho_izquierdo, scroll=ft.ScrollMode.AUTO),
-                            panel_derecho,
+                            ft.Column([left_panel], width=left_width, scroll=ft.ScrollMode.AUTO),
+                            right_panel,
                         ],
-                        spacing=T.ESPACIO_M,
+                        spacing=T.SPACE_M,
                         vertical_alignment=ft.CrossAxisAlignment.STRETCH,
                         expand=True,
                     ),
                     expand=True,
-                    padding=T.ESPACIO_M,
+                    padding=T.SPACE_M,
                 ),
             ],
             spacing=0,
@@ -66,21 +69,21 @@ def pagina_dos_columnas(encabezado: ft.Control, panel_izquierdo: ft.Control, pan
     )
 
 
-def titulo_panel(nombre_icono: str, texto: str, extra: ft.Control | None = None) -> ft.Control:
+def panel_title(icon_name: str, text: str, extra: ft.Control | None = None) -> ft.Control:
     """Encabezado común de los paneles: ícono + título (+ botón) y una línea."""
-    fila = [
-        icono(nombre_icono, size=16, color=T.ON_SURFACE_VARIANT),
-        ft.Text(texto, size=T.TEXTO, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
+    row = [
+        icon(icon_name, size=16, color=T.ON_SURFACE_VARIANT),
+        ft.Text(text, size=T.TEXT, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
         ft.Container(expand=True),
     ]
     if extra:
-        fila.append(extra)
+        row.append(extra)
     return ft.Column(
         [
             ft.Container(
-                content=ft.Row(fila, spacing=T.ESPACIO_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                content=ft.Row(row, spacing=T.SPACE_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 height=36,
-                padding=ft.padding.symmetric(horizontal=T.ESPACIO_S),
+                padding=ft.padding.symmetric(horizontal=T.SPACE_S),
             ),
             ft.Divider(height=1, color=T.OUTLINE),
         ],
@@ -88,56 +91,56 @@ def titulo_panel(nombre_icono: str, texto: str, extra: ft.Control | None = None)
     )
 
 
-def titulo_grupo(numero: int, nombre: str, extra: ft.Control | None = None) -> ft.Container:
+def group_title(number: int, name: str, extra: ft.Control | None = None) -> ft.Container:
     """Franja de un paso: número en círculo + nombre en mayúsculas, sobre fondo suave."""
-    circulo = ft.Container(
-        content=ft.Text(str(numero), size=10, weight=ft.FontWeight.W_700, color=T.ON_PRIMARY),
+    circle = ft.Container(
+        content=ft.Text(str(number), size=10, weight=ft.FontWeight.W_700, color=T.ON_PRIMARY),
         width=16,
         height=16,
         border_radius=8,
         bgcolor=T.PRIMARY,
         alignment=ft.alignment.center,
     )
-    fila = [
-        circulo,
-        ft.Text(nombre.upper(), size=T.TEXTO_CHICO, weight=ft.FontWeight.W_700, color=T.PRIMARY),
+    row = [
+        circle,
+        ft.Text(name.upper(), size=T.TEXT_SMALL, weight=ft.FontWeight.W_700, color=T.PRIMARY),
     ]
     if extra:
-        fila += [ft.Container(expand=True), extra]
+        row += [ft.Container(expand=True), extra]
     return ft.Container(
-        content=ft.Row(fila, spacing=T.ESPACIO_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        content=ft.Row(row, spacing=T.SPACE_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
         height=26,
         bgcolor=T.SURFACE_VARIANT,
-        padding=ft.padding.only(left=T.ESPACIO_M, right=T.ESPACIO_XS),
+        padding=ft.padding.only(left=T.SPACE_M, right=T.SPACE_XS),
     )
 
 
-def boton_icono(nombre_icono: str, tooltip: str, on_click) -> ft.IconButton:
+def icon_button(icon_name: str, tooltip: str, on_click) -> ft.IconButton:
     """Botón de solo ícono: 16 px en color de texto, fondo suave al pasar el ratón y tooltip."""
     return ft.IconButton(
-        content=icono(nombre_icono, size=16, color=T.ON_SURFACE),
+        content=icon(icon_name, size=16, color=T.ON_SURFACE),
         tooltip=tooltip,
         on_click=on_click,
         hover_color=T.SECONDARY_CONTAINER,
-        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=T.RADIO), padding=6),
+        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=T.RADIUS), padding=6),
     )
 
 
-def boton_texto(nombre_icono: str, texto: str, on_click, tooltip: str | None = None) -> ft.OutlinedButton:
+def text_button(icon_name: str, text: str, on_click, tooltip: str | None = None) -> ft.OutlinedButton:
     """Botón chico con ícono + palabra y borde fino: para la acción principal de una sección."""
     return ft.OutlinedButton(
         content=ft.Row(
-            [icono(nombre_icono, size=14, color=T.PRIMARY),
-             ft.Text(texto, size=T.TEXTO_CHICO, weight=ft.FontWeight.W_600, color=T.PRIMARY)],
-            spacing=T.ESPACIO_XS,
+            [icon(icon_name, size=14, color=T.PRIMARY),
+             ft.Text(text, size=T.TEXT_SMALL, weight=ft.FontWeight.W_600, color=T.PRIMARY)],
+            spacing=T.SPACE_XS,
             tight=True,
         ),
         tooltip=tooltip,
         on_click=on_click,
         height=22,
         style=ft.ButtonStyle(
-            shape=ft.RoundedRectangleBorder(radius=T.RADIO),
-            padding=ft.padding.symmetric(horizontal=T.ESPACIO_S),
+            shape=ft.RoundedRectangleBorder(radius=T.RADIUS),
+            padding=ft.padding.symmetric(horizontal=T.SPACE_S),
             side=ft.BorderSide(1, T.PRIMARY),
             bgcolor=T.SURFACE,
             overlay_color=T.SECONDARY_CONTAINER,
@@ -145,93 +148,93 @@ def boton_texto(nombre_icono: str, texto: str, on_click, tooltip: str | None = N
     )
 
 
-def titulo_fui(texto: str, size: int = 17, color: str | None = None) -> ft.Text:
+def fui_title(text: str, size: int = 17, color: str | None = None) -> ft.Text:
     """Título condensado en mayúsculas con letras separadas (rasgo FUI)."""
-    return ft.Text(texto.upper(), font_family=T.FUENTE_TITULOS, size=size, color=color or T.ON_SURFACE,
+    return ft.Text(text.upper(), font_family=T.FONT_TITLES, size=size, color=color or T.ON_SURFACE,
                    style=ft.TextStyle(letter_spacing=1.6))
 
 
-def etiqueta_fui(texto: str, color: str | None = None) -> ft.Text:
+def fui_label(text: str, color: str | None = None) -> ft.Text:
     """Etiqueta chica condensada en mayúsculas (RUTA, CANCELAR, subtítulos)."""
-    return ft.Text(texto.upper(), font_family=T.FUENTE_TITULOS, size=12,
+    return ft.Text(text.upper(), font_family=T.FONT_TITLES, size=12,
                    color=color or T.ON_SURFACE_VARIANT, style=ft.TextStyle(letter_spacing=1.2))
 
 
-def _esquinas(color: str, largo: int = 14, grosor: float = 1.5) -> list[ft.Control]:
+def _corner_brackets(color: str, length: int = 14, thickness: float = 1.5) -> list[ft.Control]:
     """Cuatro esquinas en L para enmarcar una ventana flotante."""
-    lado = ft.BorderSide(grosor, color)
+    side = ft.BorderSide(thickness, color)
 
-    def esquina(bordes, **pos):
-        return ft.Container(width=largo, height=largo, border=ft.Border(**{b: lado for b in bordes}), **pos)
+    def corner(borders, **pos):
+        return ft.Container(width=length, height=length, border=ft.Border(**{b: side for b in borders}), **pos)
 
-    return [esquina(("left", "top"), left=0, top=0), esquina(("right", "top"), right=0, top=0),
-            esquina(("left", "bottom"), left=0, bottom=0), esquina(("right", "bottom"), right=0, bottom=0)]
+    return [corner(("left", "top"), left=0, top=0), corner(("right", "top"), right=0, top=0),
+            corner(("left", "bottom"), left=0, bottom=0), corner(("right", "bottom"), right=0, bottom=0)]
 
 
-def ventana_flotante(page: ft.Page, titulo: str, subtitulo: ft.Control | str, cuerpo: ft.Control,
-                     pie: ft.Control, acciones: list[ft.Control] | None = None,
-                     ancho: int = 470, alto: int = 540, on_cerrar=None) -> ft.AlertDialog:
+def floating_window(page: ft.Page, title: str, subtitle: ft.Control | str, body: ft.Control,
+                     footer: ft.Control, actions: list[ft.Control] | None = None,
+                     width: int = 470, height: int = 540, on_close=None) -> ft.AlertDialog:
     """Ventana flotante con rasgos FUI: esquinas en L, velo crema detrás, título condensado.
 
     Devuelve el diálogo sin abrir: quien la usa llama `page.open(dlg)` y `page.close(dlg)`.
     `acciones` son botones extra de la cabecera (el de cerrar ✕ se agrega solo);
-    `on_cerrar` se llama después de cerrarla con ✕.
+    `on_close` se llama después de cerrarla con ✕.
 
     Ojo: en Flet, al cerrar un diálogo abierto encima de otro, se cierran los dos.
     Para "volver" al diálogo anterior, ciérralo antes de abrir esta ventana y
-    reábrelo en `on_cerrar` (ver Download FACS → Origen → Elegir…).
+    reábrelo en `on_close` (ver Download FACS → Origen → Elegir…).
     """
     dlg: ft.AlertDialog | None = None
-    if isinstance(subtitulo, str):
-        subtitulo = etiqueta_fui(subtitulo)
+    if isinstance(subtitle, str):
+        subtitle = fui_label(subtitle)
 
-    def cerrar_x(e):
+    def close_x(e):
         page.close(dlg)
-        if on_cerrar:
-            on_cerrar()
+        if on_close:
+            on_close()
 
-    cerrar = boton_icono("close", "Cerrar", cerrar_x)
-    contenido = ft.Container(
+    close = icon_button("close", "Cerrar", close_x)
+    frame = ft.Container(
         content=ft.Column(
             [
                 ft.Row(
-                    [ft.Column([titulo_fui(titulo), subtitulo], spacing=0, tight=True, expand=True),
-                     *(acciones or []), cerrar],
+                    [ft.Column([fui_title(title), subtitle], spacing=0, tight=True, expand=True),
+                     *(actions or []), close],
                     vertical_alignment=ft.CrossAxisAlignment.START,
                 ),
                 ft.Divider(height=1, color=T.ON_SURFACE),
-                ft.Container(content=cuerpo, expand=True),
+                ft.Container(content=body, expand=True),
                 ft.Divider(height=1, color=T.OUTLINE),
-                pie,
+                footer,
             ],
-            spacing=T.ESPACIO_S,
+            spacing=T.SPACE_S,
             expand=True,
         ),
         padding=ft.padding.symmetric(horizontal=22, vertical=18),
         border=ft.border.all(1, T.OUTLINE_VARIANT),
-        width=ancho,
-        height=alto,
+        width=width,
+        height=height,
     )
     dlg = ft.AlertDialog(
         modal=True,
-        content=ft.Stack([contenido, *_esquinas(T.ON_SURFACE)], width=ancho, height=alto),
+        content=ft.Stack([frame, *_corner_brackets(T.ON_SURFACE)], width=width, height=height),
         content_padding=0,
         title_padding=0,
         actions_padding=0,
         bgcolor=T.SURFACE,
         shape=ft.RoundedRectangleBorder(radius=0),
-        barrier_color=T.VELO,
+        barrier_color=T.BACKDROP,
         elevation=0,
     )
     return dlg
 
 
-def separador_grupo() -> ft.Divider:
+def group_separator() -> ft.Divider:
     """Línea fina entre grupos de un panel."""
     return ft.Divider(height=1, thickness=1, color=T.OUTLINE_VARIANT)
 
 
-class Registro:
+class ActivityLog:
     """Panel "Registro de actividad".
 
     `log()` muestra el mensaje con la hora y lo deja en logs/facret.log
@@ -243,35 +246,35 @@ class Registro:
         self._col = ft.Column(controls=[], scroll=ft.ScrollMode.AUTO, spacing=2, expand=True, auto_scroll=True)
 
     def build(self) -> ft.Container:
-        limpiar = boton_icono("clear-all", "Limpiar registro", lambda e: self.limpiar())
+        clear = icon_button("clear-all", "Limpiar registro", lambda e: self.clear())
         return ft.Container(
             content=ft.Column(
                 [
-                    titulo_panel("terminal", "Registro de actividad", limpiar),
-                    ft.Container(content=self._col, padding=T.ESPACIO_S, expand=True),
+                    panel_title("terminal", "Registro de actividad", clear),
+                    ft.Container(content=self._col, padding=T.SPACE_S, expand=True),
                 ],
                 spacing=0,
                 expand=True,
             ),
             **T.get_panel_style(),
-            padding=ft.padding.symmetric(horizontal=T.ESPACIO_XS),
+            padding=ft.padding.symmetric(horizontal=T.SPACE_XS),
             expand=True,
         )
 
     def log(self, msg: str):
         (self._logger.error if msg.lstrip().startswith("Error") else self._logger.info)(msg)
-        self.mostrar(msg)
+        self.show(msg)
 
-    def mostrar(self, msg: str):
+    def show(self, msg: str):
         color = T.ERROR if msg.lstrip().startswith("Error") else T.ON_SURFACE
         self._col.controls.append(
             ft.Row(
                 [
                     ft.Text(datetime.now().strftime("%H:%M:%S"), size=12, color=T.ON_SURFACE_VARIANT,
-                            font_family=T.FUENTE_NUMEROS),
+                            font_family=T.FONT_NUMBERS),
                     ft.Text(msg, size=12, color=color, selectable=True, expand=True),
                 ],
-                spacing=T.ESPACIO_S,
+                spacing=T.SPACE_S,
                 vertical_alignment=ft.CrossAxisAlignment.START,
             )
         )
@@ -280,7 +283,7 @@ class Registro:
         except Exception:
             pass   # el panel aún no está en pantalla
 
-    def limpiar(self):
+    def clear(self):
         self._col.controls.clear()
         try:
             self._col.update()

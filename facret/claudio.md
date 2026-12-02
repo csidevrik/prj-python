@@ -82,6 +82,19 @@ Por defecto, el usuario hace los commits y el push, y es responsable de ellos. C
 
 **Excepción:** si el usuario lo pide explícitamente en ese momento ("haz el commit"), Claude lo hace. Ese permiso vale solo para ese commit, no para los siguientes.
 
+### R12. Nombres de código en inglés (2026-12-02)
+Funciones, métodos, clases, variables, constantes y nombres de archivo nuevos van en **inglés** (`apply_palette`, `FloatingWindow`, `outlook_service.py`). En **español** van el texto que ve el usuario, los comentarios, los docstrings, los mensajes del log y los valores que se guardan en archivos de datos o configuración.
+
+El código anterior con nombres en español (sobre todo los módulos de ETAPA de noviembre) se pasa a inglés más adelante, en un trabajo aparte y con autorización.
+
+### R13. Reutilizar antes de escribir (2026-12-02)
+Antes de escribir una función, buscar si ya existe una que haga lo mismo y usarla. Lo que se repite en dos lugares pasa a una función genérica en el lugar que le corresponde:
+- estilo (colores, paletas, fuentes, medidas) → `config/theme.py`
+- piezas visuales → `components/`
+- lógica → `logic/`
+
+Una página no copia colores, medidas ni lógica: los pide. Ejemplo y detalle en `docs/ARCHITECTURE.md` → "Principios de diseño".
+
 ---
 
 ## 2. Decisiones fechadas

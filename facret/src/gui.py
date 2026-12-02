@@ -7,7 +7,7 @@ from components.sidebar                      import DriveSidebarComponent
 from components.toolbar                      import DriveToolbarComponent
 from components.working_folder_panel         import WorkingFolderPanel
 from components.header.responsive_header     import ResponsiveDriveHeader as ResponsiveHeaderComponent
-from components.icono                        import FUENTES
+from components.icon                         import FONTS
 from config.theme                            import DriveTheme
 from config.menu_config                      import ALL_ITEMS, MENU_ITEMS, LABEL_MAP
 from logic.config_manager                    import load_config
@@ -65,8 +65,11 @@ def run_drive_gui():
         page.padding = 0
         page.spacing = 0
         page.theme_mode = ft.ThemeMode.LIGHT
+        # Paleta guardada en Configuración (o la predeterminada), antes de construir nada
+        palette = DriveTheme.apply_palette(load_config().get("paleta", ""))
+        logger.info("Paleta de colores: %s", palette)
         page.theme = DriveTheme.get_theme()
-        page.fonts = {**FUENTES, **DriveTheme.FUENTES}   # íconos (components/icono.py) + Barlow (theme.py)
+        page.fonts = {**FONTS, **DriveTheme.FONTS}   # íconos (components/icon.py) + Barlow (theme.py)
 
         # ctx guarda referencias mutables a los componentes activos.
         # on_navigate cierra sobre ctx para siempre usar la instancia actual.

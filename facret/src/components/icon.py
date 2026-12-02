@@ -1,10 +1,10 @@
 # =============================
-# components/icono.py
+# components/icon.py
 # =============================
 """
 Íconos de la app en un solo lugar.
 
-Las páginas piden un ícono por nombre (`icono("trash")`) sin saber de qué
+Las páginas piden un ícono por nombre (`icon("trash")`) sin saber de qué
 librería viene. Hoy se usa Codicons, la fuente de íconos de VS Code
 (v0.0.45, © Microsoft, licencia CC BY 4.0, ver assets/fonts/CODICONS_LICENSE.txt).
 
@@ -16,11 +16,11 @@ Para usar un SVG propio en el futuro, este es el único archivo que cambia.
 """
 import flet as ft
 
-FUENTE = "codicon"
+FONT = "codicon"
 
 # Fuente de íconos que gui.py registra en page.fonts (ruta relativa a src/assets/).
 # Las fuentes de texto (Barlow) están en AppTheme.FUENTES.
-FUENTES = {FUENTE: "fonts/codicon.ttf"}
+FONTS = {FONT: "fonts/codicon.ttf"}
 
 # nombre → código Unicode dentro de codicon.ttf
 CODICONS = {
@@ -54,14 +54,14 @@ CODICONS = {
 }
 
 
-def icono(nombre: str, size: int = 16, color: str | None = None, tooltip: str | None = None) -> ft.Text:
+def icon(name: str, size: int = 16, color: str | None = None, tooltip: str | None = None) -> ft.Text:
     """Devuelve el ícono `nombre` como un control de Flet, con el tamaño y color pedidos."""
-    codigo = CODICONS.get(nombre)
-    if codigo is None:
-        raise KeyError(f"Ícono desconocido: {nombre!r}. Agrégalo en components/icono.py")
+    code = CODICONS.get(name)
+    if code is None:
+        raise KeyError(f"Ícono desconocido: {name!r}. Agrégalo en components/icon.py")
     return ft.Text(
-        chr(codigo),
-        font_family=FUENTE,
+        chr(code),
+        font_family=FONT,
         size=size,
         color=color,
         tooltip=tooltip,
