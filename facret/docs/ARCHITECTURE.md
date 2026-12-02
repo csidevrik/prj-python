@@ -60,7 +60,8 @@ components/
 ├── settings_panel.py          # temas + acerca de
 ├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
 ├── icon.py                    # icon("name"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
-├── panel.py                   # estilo compacto: page_header, two_column_page, títulos, botones, ActivityLog, floating_window (FUI)
+├── info_hint.py               # InfoHint: ficha de descripción a la derecha de una fila (en vez del tooltip, para textos largos)
+├── panel.py                   # estilo compacto: page_header, two_column_page, títulos, botones, search_box, ActivityLog, floating_window (FUI)
 └── outlook_folder_picker.py   # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
 
 pages/

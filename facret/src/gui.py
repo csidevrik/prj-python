@@ -78,6 +78,7 @@ def run_drive_gui():
         def on_navigate(key: str):
             logger.info("Página abierta: %s", LABEL_MAP.get(key, key))
             ctx["toolbar"].update_breadcrumb(key)
+            ctx["sidebar"].select(key)   # el menú marca la página aunque se llegue desde otro lado
             item = next((m for m in ALL_ITEMS if m.key == key), None)
             if item and item.page_class:
                 ctx["content_area"].content = _load_page(item.page_class, page)

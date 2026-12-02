@@ -2,13 +2,15 @@
 # components/working_folder_panel.py
 # =============================
 import flet as ft
-from config.theme import DriveTheme
+
+from components.icon import icon
+from components.panel import fui_label, icon_button
+from config.theme import AppTheme as T
 from logic.config_manager import load_config, save_config
-from logic.folder_stats import get_folder_stats
 
 
 class WorkingFolderPanel:
-    """Panel global para seleccionar y mostrar la carpeta de trabajo."""
+    """Barra global con la carpeta de trabajo: ver la ruta, refrescar y cambiarla."""
 
     def __init__(self, page: ft.Page):
         self.page = page
@@ -54,50 +56,32 @@ class WorkingFolderPanel:
             self._folder_text.update()
 
     def build(self) -> ft.Control:
-        """Construye el panel de carpeta de trabajo."""
+        """Construye la barra de carpeta de trabajo."""
         self._folder_text = ft.Text(
             value=self._current_folder or "No seleccionada",
-            size=12,
-            color=DriveTheme.ON_SURFACE,
+            size=T.TEXT_SMALL + 1,
+            font_family=T.FONT_NUMBERS,
+            color=T.ON_SURFACE,
             expand=True,
             max_lines=1,
             overflow=ft.TextOverflow.ELLIPSIS,
+            selectable=True,
         )
 
         return ft.Container(
-            content=ft.Row([
-                ft.Icon(
-                    ft.Icons.FOLDER_OPEN_OUTLINED,
-                    size=18,
-                    color=DriveTheme.PRIMARY_BLUE,
-                ),
-                ft.Column([
-                    ft.Text(
-                        "Carpeta de Trabajo",
-                        size=11,
-                        color=DriveTheme.GREY_600,
-                        weight=ft.FontWeight.W_500,
-                    ),
+            content=ft.Row(
+                [
+                    icon("folder-opened", size=16, color=T.PRIMARY),
+                    fui_label("Carpeta de trabajo"),
                     self._folder_text,
-                ], spacing=2, expand=True),
-                ft.IconButton(
-                    icon=ft.Icons.REFRESH,
-                    icon_size=16,
-                    icon_color=DriveTheme.PRIMARY_BLUE,
-                    tooltip="Actualizar",
-                    on_click=lambda e: self.update(),
-                ),
-                ft.IconButton(
-                    icon=ft.Icons.FOLDER_OUTLINED,
-                    icon_size=16,
-                    icon_color=DriveTheme.PRIMARY_BLUE,
-                    tooltip="Cambiar carpeta",
-                    on_click=self._on_browse_click,
-                ),
-            ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            padding=ft.padding.symmetric(horizontal=16, vertical=10),
-            bgcolor=ft.Colors.with_opacity(0.05, DriveTheme.PRIMARY_BLUE),
-            border=ft.border.all(1, ft.Colors.with_opacity(0.1, DriveTheme.PRIMARY_BLUE)),
-            border_radius=8,
-            margin=ft.margin.symmetric(horizontal=16, vertical=8),
+                    icon_button("refresh", "Actualizar", lambda e: self.update()),
+                    icon_button("folder", "Cambiar carpeta", self._on_browse_click),
+                ],
+                spacing=T.SPACE_S,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            height=38,
+            padding=ft.padding.symmetric(horizontal=T.SPACE_L),
+            bgcolor=T.SOFT_BACKGROUND,
+            border=ft.border.only(bottom=ft.BorderSide(1, T.OUTLINE)),
         )

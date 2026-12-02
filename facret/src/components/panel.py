@@ -229,6 +229,34 @@ def floating_window(page: ft.Page, title: str, subtitle: ft.Control | str, body:
     return dlg
 
 
+def search_box(hint: str, on_change, filled: bool = False, height: int = 32) -> tuple[ft.Container, ft.TextField]:
+    """Buscador con la lupa siempre visible (el `prefix` de Flet solo se ve con foco).
+
+    Devuelve (caja, campo): la caja va en la interfaz; el campo sirve para leer o
+    limpiar el texto. `filled=True` usa fondo suave sin borde (header); si no, borde fino.
+    """
+    field = ft.TextField(
+        hint_text=hint,
+        text_size=T.TEXT,
+        border=ft.InputBorder.NONE,
+        content_padding=ft.padding.symmetric(horizontal=0, vertical=0),
+        dense=True,
+        expand=True,
+        on_change=on_change,
+    )
+    box = ft.Container(
+        content=ft.Row([icon("search", size=14, color=T.ON_SURFACE_VARIANT), field],
+                       spacing=T.SPACE_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        height=height,
+        padding=ft.padding.symmetric(horizontal=T.SPACE_S),
+        bgcolor=T.SOFT_BACKGROUND if filled else T.SURFACE,
+        border=None if filled else ft.border.all(1, T.OUTLINE),
+        border_radius=T.RADIUS,
+        expand=True,
+    )
+    return box, field
+
+
 def group_separator() -> ft.Divider:
     """Línea fina entre grupos de un panel."""
     return ft.Divider(height=1, thickness=1, color=T.OUTLINE_VARIANT)

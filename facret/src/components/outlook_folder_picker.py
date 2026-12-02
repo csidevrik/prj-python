@@ -24,7 +24,7 @@ from typing import Callable, Optional
 import flet as ft
 
 from components.icon import icon
-from components.panel import icon_button, fui_label, floating_window
+from components.panel import icon_button, fui_label, floating_window, search_box
 from config.theme import AppTheme as T
 from logic.logger import get_logger
 from logic.outlook_service import FolderNotFound, FolderNode, OutlookService, shorten_path
@@ -55,11 +55,7 @@ class OutlookFolderPicker:
         self._lock = threading.Lock()
 
         self._rows = ft.Column(spacing=0, scroll=ft.ScrollMode.AUTO, expand=True)
-        self._search_field = ft.TextField(
-            hint_text="Buscar carpeta…", dense=True, text_size=T.TEXT, height=34,
-            prefix_icon=None, border_color=T.OUTLINE, border_radius=0, content_padding=8,
-            on_change=lambda e: self._render(),
-        )
+        self._search_box, self._search_field = search_box("Buscar carpeta…", lambda e: self._render(), height=34)
         self._subtitle = fui_label("Conectando con Outlook…")
         self._path_text = ft.Text("—", size=12, font_family=T.FONT_NUMBERS, color=T.ON_SURFACE,
                                  selectable=True, expand=True)
@@ -76,10 +72,7 @@ class OutlookFolderPicker:
 
     def open(self):
         body = ft.Column(
-            [ft.Row([icon("search", size=14, color=T.ON_SURFACE_VARIANT),
-                     ft.Container(content=self._search_field, expand=True)],
-                    spacing=T.SPACE_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-             self._rows],
+            [ft.Row([self._search_box]), self._rows],
             spacing=T.SPACE_S, expand=True,
         )
         footer = ft.Column(

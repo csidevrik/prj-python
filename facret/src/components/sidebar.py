@@ -3,9 +3,12 @@
 # =============================
 import flet as ft
 from typing import Callable, Optional
-from config.theme import AppTheme as T
+
+from components.icon import icon
+from components.panel import fui_label, icon_button, search_box
 from config.menu_config import MENU_ITEMS, flat_menu
-from logic.folder_stats import get_folder_stats, FolderStats
+from config.theme import AppTheme as T
+from logic.folder_stats import get_folder_stats
 from logic.logger import get_logger
 
 logger = get_logger(__name__)
@@ -16,36 +19,27 @@ _USER_NAME    = "Carlos Sigua"
 _USER_EMAIL   = "csigua@emov.gob.ec"
 _USER_INITIALS = "CS"
 
+_NAV_ROW_HEIGHT = 36
+
 
 class DriveSidebarComponent:
+    """Menú lateral: búsqueda, páginas, almacenamiento de la carpeta de trabajo y usuario.
+    La página abierta se marca con la barra tomate (AppTheme.ACCENT), igual que lo
+    elegido en el resto de la app."""
+
     def __init__(self, page: ft.Page, carpeta_trabajo: str = ""):
         self.page = page
         self.carpeta_trabajo = carpeta_trabajo
         self.selected_item = "home"
         self._expanded = True
-        self._sidebar_width = 280
+        self._sidebar_width = 240
         self.on_nav_change: Optional[Callable[[str], None]] = None
 
         # ── Search widgets ────────────────────────────────────────────────
-        self._search_field = ft.TextField(
-            hint_text="Buscar en menús...",
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            border_radius=20,
-            text_size=13,
-            height=36,
-            content_padding=ft.padding.symmetric(horizontal=12, vertical=0),
-            expand=True,
-            on_change=self._on_search_change,
-        )
-        self._results_list = ft.Column(controls=[], spacing=2)
-        self._results_card = ft.Container(
-            content=self._results_list,
-            **T.get_card_style(),
-            padding=8,
-            visible=False,
-        )
-        self._nav_column = ft.Column([], spacing=4)
+        self._search_box, self._search_field = search_box("Buscar en el menú…", self._on_search_change)
+        self._results_list = ft.Column(controls=[], spacing=0)
+        self._results_card = ft.Container(content=self._results_list, visible=False)
+        self._nav_column = ft.Column([], spacing=0)
 
         # ── Storage section reference (para actualizar sin reconstruir) ────
         self._storage_container = None
@@ -54,8 +48,6 @@ class DriveSidebarComponent:
 
     def build(self):
         self._nav_column.controls = self._build_nav_items()
-
-        # ── Construir storage section y guardar referencia ────────────────
         self._storage_container = self._build_storage_section()
 
         self._container = ft.Container(
@@ -65,85 +57,71 @@ class DriveSidebarComponent:
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
             content=ft.Column(
                 [
-                    # ── Buscador + botón compacto ────────────────────────
                     ft.Container(
-                        content=ft.Row(
-                            [
-                                ft.IconButton(
-                                    icon=ft.Icons.CREATE_NEW_FOLDER_OUTLINED,
-                                    icon_color=T.ON_SURFACE_VARIANT,
-                                    tooltip="Nueva acción",
-                                    icon_size=20,
-                                    style=ft.ButtonStyle(
-                                        shape=ft.RoundedRectangleBorder(radius=12),
-                                        bgcolor=T.SURFACE,
-                                        shadow_color=ft.Colors.with_opacity(
-                                            0.15, ft.Colors.BLACK
-                                        ),
-                                        elevation=2,
-                                    ),
-                                    on_click=self._on_new_click,
-                                ),
-                                self._search_field,
-                            ],
-                            spacing=8,
-                        ),
-                        padding=ft.padding.symmetric(horizontal=12, vertical=10),
+                        content=ft.Row([self._search_box]),
+                        padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_M),
                     ),
-                    # ── Resultados de búsqueda ───────────────────────────
-                    ft.Container(
-                        content=self._results_card,
-                        padding=ft.padding.only(left=8, right=8, bottom=4),
-                    ),
-                    # ── Menú de navegación ───────────────────────────────
+                    self._results_card,
                     self._nav_column,
-                    # ── Spacer: empuja el footer al fondo ────────────────
-                    ft.Container(expand=True),
+                    ft.Container(expand=True),          # empuja el pie al fondo
                     ft.Divider(height=1, color=T.OUTLINE),
-                    # ── Almacenamiento ───────────────────────────────────
                     self._storage_container,
                     ft.Divider(height=1, color=T.OUTLINE),
-                    # ── Footer de usuario (estilo ChatGPT) ───────────────
                     self._build_user_footer(),
                 ],
                 spacing=0,
                 expand=True,
             ),
             bgcolor=T.SURFACE,
+            border=ft.border.only(right=ft.BorderSide(1, T.OUTLINE)),
         )
         return self._container
 
     # ── Nav items ─────────────────────────────────────────────────────────
 
     def _build_nav_items(self):
-        return [
-            self._create_nav_item(item.key, item.icon, item.label)
-            for item in MENU_ITEMS
-        ]
+        return [self._nav_row(item.key, item.icon, item.label, self._on_nav_click) for item in MENU_ITEMS]
 
-    def _create_nav_item(self, key: str, icon: str, text: str):
+    def _nav_row(self, key: str, icon_name: str, text: str, on_click, subtitle: str | None = None):
+        """Fila del menú. La página abierta: barra tomate a la izquierda y fondo tomate muy suave."""
         is_selected = self.selected_item == key
+
+        def on_hover(e):
+            if not is_selected:
+                e.control.bgcolor = T.SECONDARY_CONTAINER if e.data == "true" else None
+                e.control.update()
+
+        labels = [ft.Text(text.upper(), font_family=T.FONT_TITLES, size=15,
+                          style=ft.TextStyle(letter_spacing=1.1),
+                          color=T.ON_SURFACE if is_selected else T.ON_SURFACE_VARIANT)]
+        if subtitle:
+            labels.append(ft.Text(subtitle, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT))
         return ft.Container(
-            content=ft.ListTile(
-                leading=ft.Icon(
-                    icon,
-                    color=T.PRIMARY if is_selected else T.ON_SURFACE_VARIANT,
-                    size=20,
-                ),
-                title=ft.Text(
-                    text,
-                    color=T.PRIMARY if is_selected else T.ON_SURFACE,
-                    size=14,
-                    weight=ft.FontWeight.W_500 if is_selected else ft.FontWeight.W_400,
-                ),
-                on_click=lambda e, k=key: self._on_nav_click(k),
+            content=ft.Row(
+                [icon(icon_name, size=16, color=T.ACCENT if is_selected else T.PRIMARY),
+                 ft.Column(labels, spacing=0, tight=True)],
+                spacing=T.SPACE_M,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            bgcolor=(
-                ft.Colors.with_opacity(0.1, T.PRIMARY) if is_selected else None
-            ),
-            margin=ft.margin.symmetric(horizontal=8),
-            border_radius=8,
+            height=_NAV_ROW_HEIGHT if not subtitle else None,
+            padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S, top=T.SPACE_XS, bottom=T.SPACE_XS),
+            bgcolor=ft.Colors.with_opacity(0.08, T.ACCENT) if is_selected else None,
+            border=ft.border.only(left=ft.BorderSide(3, T.ACCENT if is_selected else ft.Colors.TRANSPARENT)),
+            on_click=lambda e, k=key: on_click(k),
+            on_hover=on_hover,
+            ink=True,
         )
+
+    def select(self, key: str):
+        """Marca `key` como página abierta (también cuando se llega desde fuera del menú)."""
+        if key == self.selected_item:
+            return
+        self.selected_item = key
+        self._nav_column.controls = self._build_nav_items()
+        try:
+            self._nav_column.update()
+        except Exception:
+            pass   # todavía no está en pantalla
 
     # ── Storage section ───────────────────────────────────────────────────
 
@@ -151,202 +129,86 @@ class DriveSidebarComponent:
         """Actualiza el storage section sin reconstruir todo el sidebar."""
         if self._storage_container is None:
             return
-
-        # Reconstruir el contenido
         new_storage = self._build_storage_section()
-
-        # Reemplazar el contenido del container
         self._storage_container.content = new_storage.content
         self._storage_container.update()
 
-    def _build_storage_section(self):
-        """
-        Muestra estadísticas de la carpeta de trabajo:
-        - Número de archivos
-        - Número de carpetas
-        - Tamaño total en MB/GB
-        """
-        stats = None
-        if self.carpeta_trabajo:
-            stats = get_folder_stats(self.carpeta_trabajo)
+    def _storage_row(self, icon_name: str, text: str, strong: bool = False) -> ft.Control:
+        return ft.Row(
+            [icon(icon_name, size=13, color=T.ON_SURFACE_VARIANT),
+             ft.Text(text, size=T.TEXT_SMALL + 1, font_family=T.FONT_NUMBERS,
+                     weight=ft.FontWeight.W_600 if strong else None,
+                     color=T.ON_SURFACE if strong else T.ON_SURFACE_VARIANT)],
+            spacing=T.SPACE_S,
+        )
 
+    def _build_storage_section(self):
+        """Tamaño, archivos y carpetas de la carpeta de trabajo."""
+        stats = get_folder_stats(self.carpeta_trabajo) if self.carpeta_trabajo else None
         if stats:
-            tamanio_text = f"{stats.tamanio_str}"
-            archivos_text = f"{stats.num_archivos} archivo{'s' if stats.num_archivos != 1 else ''}"
-            carpetas_text = f"{stats.num_carpetas} carpeta{'s' if stats.num_carpetas != 1 else ''}"
+            size_text = stats.tamanio_str
+            files_text = f"{stats.num_archivos} archivo{'s' if stats.num_archivos != 1 else ''}"
+            folders_text = f"{stats.num_carpetas} carpeta{'s' if stats.num_carpetas != 1 else ''}"
         else:
-            tamanio_text = "Sin datos"
-            archivos_text = "0 archivos"
-            carpetas_text = "0 carpetas"
+            size_text, files_text, folders_text = "Sin datos", "0 archivos", "0 carpetas"
 
         return ft.Container(
             content=ft.Column(
                 [
                     ft.Row(
-                        [
-                            ft.Text("Almacenamiento", size=13, color=T.ON_SURFACE_VARIANT),
-                            ft.IconButton(
-                                icon=ft.Icons.REFRESH,
-                                icon_size=14,
-                                icon_color=T.ON_SURFACE_VARIANT,
-                                tooltip="Actualizar almacenamiento",
-                                on_click=lambda e: self.refresh_storage_section(),
-                            ),
-                        ],
-                        spacing=4,
+                        [fui_label("Almacenamiento"),
+                         icon_button("refresh", "Actualizar almacenamiento",
+                                     lambda e: self.refresh_storage_section())],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
-                    ft.Container(
-                        content=ft.Column(
-                            [
-                                # ── Tamaño total ──
-                                ft.Row(
-                                    [
-                                        ft.Icon(
-                                            ft.Icons.STORAGE_OUTLINED,
-                                            size=14,
-                                            color=T.ON_SURFACE_VARIANT,
-                                        ),
-                                        ft.Text(
-                                            tamanio_text,
-                                            size=12,
-                                            weight=ft.FontWeight.W_600,
-                                            color=T.ON_SURFACE,
-                                        ),
-                                    ],
-                                    spacing=6,
-                                ),
-                                # ── Archivos ──
-                                ft.Row(
-                                    [
-                                        ft.Icon(
-                                            ft.Icons.INSERT_DRIVE_FILE_OUTLINED,
-                                            size=12,
-                                            color=T.ON_SURFACE_VARIANT,
-                                        ),
-                                        ft.Text(
-                                            archivos_text,
-                                            size=11,
-                                            color=T.ON_SURFACE_VARIANT,
-                                        ),
-                                    ],
-                                    spacing=6,
-                                ),
-                                # ── Carpetas ──
-                                ft.Row(
-                                    [
-                                        ft.Icon(
-                                            ft.Icons.FOLDER_OUTLINED,
-                                            size=12,
-                                            color=T.ON_SURFACE_VARIANT,
-                                        ),
-                                        ft.Text(
-                                            carpetas_text,
-                                            size=11,
-                                            color=T.ON_SURFACE_VARIANT,
-                                        ),
-                                    ],
-                                    spacing=6,
-                                ),
-                            ],
-                            spacing=6,
-                        ),
-                        padding=ft.padding.symmetric(horizontal=0, vertical=4),
-                    ),
-                ]
+                    self._storage_row("database", size_text, strong=True),
+                    self._storage_row("file", files_text),
+                    self._storage_row("folder", folders_text),
+                ],
+                spacing=T.SPACE_XS,
             ),
-            padding=ft.padding.symmetric(horizontal=16, vertical=10),
+            padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S, top=T.SPACE_XS, bottom=T.SPACE_M),
         )
 
     # ── User footer ───────────────────────────────────────────────────────
 
-    def _build_user_footer(self):
-        """
-        Footer fijo al fondo del sidebar.
-        Muestra nombre/email del usuario y un PopupMenu con opciones.
-        Inspirado en el pie de página de ChatGPT.
-        """
-        popup = ft.PopupMenuButton(
-            icon=ft.Icons.MORE_HORIZ,
-            icon_color=T.ON_SURFACE_VARIANT,
-            tooltip="Opciones",
-            items=[
-                ft.PopupMenuItem(
-                    content=ft.Row(
-                        [
-                            ft.Icon(ft.Icons.PERSON_OUTLINE, size=16, color=T.ON_SURFACE_VARIANT),
-                            ft.Text("Perfil", size=13, color=T.ON_SURFACE),
-                        ],
-                        spacing=10,
-                    ),
-                    on_click=lambda e: self._on_system_nav("profile"),
-                ),
-                ft.PopupMenuItem(
-                    content=ft.Row(
-                        [
-                            ft.Icon(ft.Icons.SETTINGS_OUTLINED, size=16, color=T.ON_SURFACE_VARIANT),
-                            ft.Text("Configuración", size=13, color=T.ON_SURFACE),
-                        ],
-                        spacing=10,
-                    ),
-                    on_click=lambda e: self._on_system_nav("settings"),
-                ),
-                ft.PopupMenuItem(
-                    content=ft.Row(
-                        [
-                            ft.Icon(ft.Icons.HELP_OUTLINE, size=16, color=T.ON_SURFACE_VARIANT),
-                            ft.Text("Ayuda", size=13, color=T.ON_SURFACE),
-                        ],
-                        spacing=10,
-                    ),
-                    on_click=lambda e: self._on_system_nav("help"),
-                ),
-                ft.PopupMenuItem(),  # divider
-                ft.PopupMenuItem(
-                    content=ft.Row(
-                        [
-                            ft.Icon(ft.Icons.LOGOUT, size=16, color=T.ERROR),
-                            ft.Text("Cerrar sesión", size=13, color=T.ERROR),
-                        ],
-                        spacing=10,
-                    ),
-                    on_click=self._on_logout,
-                ),
-            ],
+    def _popup_item(self, icon_name: str, text: str, handler, color: str | None = None) -> ft.PopupMenuItem:
+        return ft.PopupMenuItem(
+            content=ft.Row([icon(icon_name, size=14, color=color or T.ON_SURFACE_VARIANT),
+                            ft.Text(text, size=T.TEXT, color=color or T.ON_SURFACE)],
+                           spacing=T.SPACE_S),
+            on_click=handler,
         )
 
+    def _build_user_footer(self):
+        """Pie fijo al fondo: nombre y correo del usuario, y un menú de opciones."""
+        popup = ft.PopupMenuButton(
+            content=icon("ellipsis", size=16, color=T.ON_SURFACE_VARIANT),
+            tooltip="Opciones",
+            items=[
+                self._popup_item("person", "Perfil", lambda e: self._on_system_nav("profile")),
+                self._popup_item("gear", "Configuración", lambda e: self._on_system_nav("settings")),
+                self._popup_item("question", "Ayuda", lambda e: self._on_system_nav("help")),
+                ft.PopupMenuItem(),  # separador
+                self._popup_item("sign-out", "Cerrar sesión", self._on_logout, T.ERROR),
+            ],
+        )
         return ft.Container(
             content=ft.Row(
                 [
-                    # Avatar con iniciales
-                    T.avatar_style(_USER_INITIALS, size=34),
-                    # Nombre y email
+                    T.avatar_style(_USER_INITIALS, size=30),
                     ft.Column(
-                        [
-                            ft.Text(
-                                _USER_NAME,
-                                size=13,
-                                weight=ft.FontWeight.W_500,
-                                color=T.ON_SURFACE,
-                            ),
-                            ft.Text(
-                                _USER_EMAIL,
-                                size=11,
-                                color=T.ON_SURFACE_VARIANT,
-                            ),
-                        ],
-                        spacing=1,
-                        tight=True,
-                        expand=True,
+                        [ft.Text(_USER_NAME, size=T.TEXT, color=T.ON_SURFACE, no_wrap=True),
+                         ft.Text(_USER_EMAIL, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT, no_wrap=True)],
+                        spacing=0, tight=True, expand=True,
                     ),
-                    # Menú de opciones
                     popup,
                 ],
-                spacing=10,
+                spacing=T.SPACE_S,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            padding=ft.padding.symmetric(horizontal=12, vertical=10),
-            bgcolor=T.SURFACE,
+            padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_S),
         )
 
     # ── Search logic ──────────────────────────────────────────────────────
@@ -358,45 +220,22 @@ class DriveSidebarComponent:
             self._nav_column.visible = True
             self._results_list.controls = []
         else:
-            matches = [
-                (item, parent)
-                for item, parent in flat_menu()
-                if query in item.label.lower()
+            matches = [(item, parent) for item, parent in flat_menu() if query in item.label.lower()]
+            self._results_list.controls = [
+                self._nav_row(item.key, item.icon, item.label, self._on_result_click,
+                              subtitle=f"en {parent.label}" if parent else None)
+                for item, parent in matches
             ]
-            self._build_results(matches)
             self._results_card.visible = bool(matches)
             self._nav_column.visible = False
         self.page.update()
 
-    def _build_results(self, matches: list):
-        self._results_list.controls = [
-            ft.Container(
-                content=ft.ListTile(
-                    leading=ft.Icon(item.icon, size=18, color=T.PRIMARY),
-                    title=ft.Text(item.label, size=13, color=T.ON_SURFACE),
-                    subtitle=(
-                        ft.Text(f"en {parent.label}", size=11, color=T.ON_SURFACE_VARIANT)
-                        if parent
-                        else None
-                    ),
-                    dense=True,
-                    on_click=lambda e, k=item.key: self._on_result_click(k),
-                ),
-                border_radius=6,
-            )
-            for item, parent in matches
-        ]
-
     def _on_result_click(self, key: str):
-        self.selected_item = key
         self._search_field.value = ""
         self._results_card.visible = False
         self._results_list.controls = []
         self._nav_column.visible = True
-        self._nav_column.controls = self._build_nav_items()
-        if self.on_nav_change:
-            self.on_nav_change(key)
-        self.page.update()
+        self._on_nav_click(key)
 
     # ── Nav click ─────────────────────────────────────────────────────────
 
@@ -416,9 +255,6 @@ class DriveSidebarComponent:
         logger.debug("Cerrar sesión pulsado (sin implementar)")
 
     # ── Misc ──────────────────────────────────────────────────────────────
-
-    def _on_new_click(self, e):
-        pass
 
     def _toggle_sidebar(self, e):
         self._expanded = not self._expanded

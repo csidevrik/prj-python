@@ -10,14 +10,13 @@ Para agregar una nueva sección al menú basta con:
 """
 from dataclasses import dataclass, field
 from typing import Optional, List
-import flet as ft
 
 
 @dataclass
 class MenuItem:
     key: str
     label: str
-    icon: str
+    icon: str          # nombre del ícono en components/icon.py (Codicons)
     # "module.path.ClassName" — se importa dinámicamente en el router
     page_class: Optional[str] = None
     # Subítems (para búsqueda jerárquica futura)
@@ -28,25 +27,25 @@ MENU_ITEMS: List[MenuItem] = [
     MenuItem(
         key="home",
         label="Página principal",
-        icon=ft.Icons.HOME_OUTLINED,
+        icon="home",
         page_class="pages.home_page.HomePage",
     ),
     MenuItem(
         key="my_drive",
         label="Download FACS",
-        icon=ft.Icons.DOWNLOAD_ROUNDED,
+        icon="cloud-download",
         page_class="pages.facs_downloader_page.FacsDownloaderPage",
     ),
     MenuItem(
         key="gestion_facs",
         label="Gestión FACS",
-        icon=ft.Icons.FOLDER_SPECIAL_OUTLINED,
+        icon="folder-library",
         page_class="pages.facs_manager_page.FacsManagerPage",
     ),
     MenuItem(
         key="contracts",
         label="Contratos ETAPA",
-        icon=ft.Icons.RECEIPT_LONG_OUTLINED,
+        icon="law",
         page_class="pages.contracts_page.ContractsPage",
     )
 ]
@@ -56,11 +55,11 @@ SYSTEM_ITEMS: List[MenuItem] = [
     MenuItem(
         key="settings",
         label="Configuración",
-        icon=ft.Icons.SETTINGS_OUTLINED,
+        icon="gear",
         page_class="components.settings_panel.SettingsPanel",
     ),
-    MenuItem(key="profile",  label="Perfil",        icon=ft.Icons.PERSON_OUTLINE),
-    MenuItem(key="help",     label="Ayuda",         icon=ft.Icons.HELP_OUTLINE),
+    MenuItem(key="profile",  label="Perfil",        icon="person"),
+    MenuItem(key="help",     label="Ayuda",         icon="question"),
 ]
 
 # Índice completo (nav + system) para búsqueda y router

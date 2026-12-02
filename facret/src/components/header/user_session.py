@@ -1,13 +1,16 @@
 # =============================
-# components/header/user_session.py (MEJORADO)
+# components/header/user_session.py
 # =============================
 import flet as ft
 from typing import Optional, Callable
-from config.theme import DriveTheme
+
+from components.icon import icon
+from config.theme import AppTheme as T
+
 
 class UserSessionComponent:
     def __init__(
-        self, 
+        self,
         user_name: str = "U",
         user_email: Optional[str] = None,
         avatar_url: Optional[str] = None,
@@ -21,41 +24,28 @@ class UserSessionComponent:
         self.on_profile_click = on_profile_click
         self.on_logout_click = on_logout_click
         self.mobile_mode = mobile_mode
-    
-    def build(self):
-        avatar_size = 14 if self.mobile_mode else 16
-        
-        avatar_content = ft.CircleAvatar(
-            content=ft.Text(
-                self.user_name[0].upper() if self.user_name else "U",
-                color=ft.Colors.WHITE,
-                weight=ft.FontWeight.BOLD,
-                size=12 if self.mobile_mode else 14,
-            ),
-            bgcolor=DriveTheme.PRIMARY_BLUE,
-            radius=avatar_size,
+
+    def _menu_item(self, icon_name: str, text: str, handler, color: str | None = None) -> ft.PopupMenuItem:
+        return ft.PopupMenuItem(
+            content=ft.Row([icon(icon_name, size=14, color=color or T.ON_SURFACE_VARIANT),
+                            ft.Text(text, size=T.TEXT, color=color or T.ON_SURFACE)],
+                           spacing=T.SPACE_S),
+            on_click=lambda _: handler() if handler else None,
         )
-        
-        return ft.Container(
-            content=ft.PopupMenuButton(
-                content=avatar_content,
-                items=[
-                    ft.PopupMenuItem(
-                        content=ft.Row([
-                            ft.Icon(ft.Icons.PERSON, size=18),
-                            ft.Text("Mi Perfil", size=14)
-                        ], spacing=8),
-                        on_click=lambda _: self.on_profile_click() if self.on_profile_click else None
-                    ),
-                    ft.PopupMenuItem(),  # Divider
-                    ft.PopupMenuItem(
-                        content=ft.Row([
-                            ft.Icon(ft.Icons.LOGOUT, size=18),
-                            ft.Text("Cerrar Sesión", size=14)
-                        ], spacing=8),
-                        on_click=lambda _: self.on_logout_click() if self.on_logout_click else None
-                    ),
-                ]
-            ),
-            padding=ft.padding.all(4),
+
+    def build(self):
+        avatar = ft.CircleAvatar(
+            content=ft.Text((self.user_name[:1] or "U").upper(), size=T.TEXT,
+                            weight=ft.FontWeight.W_700, color=T.ON_PRIMARY),
+            bgcolor=T.PRIMARY,
+            radius=15,
+        )
+        return ft.PopupMenuButton(
+            content=avatar,
+            tooltip="Cuenta",
+            items=[
+                self._menu_item("person", "Mi perfil", self.on_profile_click),
+                ft.PopupMenuItem(),  # separador
+                self._menu_item("sign-out", "Cerrar sesión", self.on_logout_click, T.ERROR),
+            ],
         )

@@ -15,6 +15,9 @@ class FakePage:
     def __init__(self):
         self.data = {}
         self.opened = []
+        self.overlay = []
+        self.width = 1200
+        self.on_resize = None
 
     def open(self, control):
         self.opened.append(control)
@@ -56,3 +59,22 @@ def test_download_source_dialog_and_folder_picker_open(monkeypatch, tmp_path):
 
 def test_settings_panel_builds():
     assert isinstance(SettingsPanel(FakePage()).build(), ft.Control)
+
+
+def test_app_frame_builds(monkeypatch, tmp_path):
+    """Header, barra de ruta, barra de carpeta y menú lateral."""
+    from components import working_folder_panel
+    from components.header.responsive_header import ResponsiveDriveHeader
+    from components.sidebar import DriveSidebarComponent
+    from components.toolbar import DriveToolbarComponent
+
+    monkeypatch.setattr(working_folder_panel, "load_config", lambda: {"carpeta_trabajo": str(tmp_path)})
+    page = FakePage()
+    sidebar = DriveSidebarComponent(page, carpeta_trabajo=str(tmp_path))
+    for control in (ResponsiveDriveHeader(page).build(),
+                    DriveToolbarComponent(page, on_toggle_sidebar=None).build(),
+                    working_folder_panel.WorkingFolderPanel(page).build(),
+                    sidebar.build()):
+        assert isinstance(control, ft.Control)
+    sidebar.select("contracts")
+    assert sidebar.selected_item == "contracts"

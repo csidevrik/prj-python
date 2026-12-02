@@ -1,229 +1,90 @@
 # =============================
-# components/header/responsive_header.py (NUEVO)
+# components/header/responsive_header.py
 # =============================
 import flet as ft
-from config.theme import DriveTheme
+
 from components.header.app_brand import AppBrandComponent
 from components.header.search_component import SearchComponent
-from .tools_component import ToolsComponent, ToolButton
 from components.header.user_session import UserSessionComponent
+from components.panel import icon_button
+from config.theme import AppTheme as T
 from logic.logger import get_logger
+from .tools_component import ToolsComponent, ToolButton
 
 logger = get_logger(__name__)
 
+
 class ResponsiveDriveHeader:
+    """Barra superior: marca, buscador, herramientas y cuenta.
+    Estilo desde AppTheme y components/panel.py; sin colores ni medidas escritos aquí."""
+
     def __init__(self, page: ft.Page):
         self.page = page
         self.mobile_breakpoint = 768
         self.is_mobile = self._check_if_mobile()
-        self.drawer_open = False
         # Callback de navegación — se asigna desde gui.py después de construir el layout
         self.on_navigate = None
-        
-        # Configurar herramientas con prioridades móviles
+
         self.tools_config = [
-            ToolButton(
-                icon=ft.Icons.HELP_OUTLINE,
-                tooltip="Ayuda",
-                on_click=self._handle_help_click,
-                mobile_priority=2  # Solo en hamburger menu
-            ),
-            ToolButton(
-                icon=ft.Icons.SETTINGS_OUTLINED,
-                tooltip="Configuración",
-                on_click=self._handle_settings_click,
-                mobile_priority=2  # Solo en hamburger menu
-            ),
-            ToolButton(
-                icon=ft.Icons.NOTIFICATIONS_OUTLINED,
-                tooltip="Notificaciones",
-                on_click=self._handle_notifications_click,
-                badge_count=3,
-                mobile_priority=1  # Mostrar siempre
-            )
+            ToolButton("question", "Ayuda", self._handle_help_click, mobile_priority=2),
+            ToolButton("gear", "Configuración", self._handle_settings_click, mobile_priority=2),
+            ToolButton("bell", "Notificaciones", self._handle_notifications_click,
+                       badge_count=3, mobile_priority=1),
         ]
-        
-        # Configurar sugerencias de búsqueda
-        self.search_suggestions = [
-            "Documentos recientes", "Mis archivos", "Compartidos conmigo",
-            "Favoritos", "Papelera", "Presentaciones", "Hojas de cálculo"
-        ]
-        
-        # Inicializar componentes
         self._init_components()
-        
-        # Escuchar cambios de tamaño de ventana
         self.page.on_resize = self._on_page_resize
-    
+
     def _check_if_mobile(self):
-        return self.page.width < self.mobile_breakpoint
-    
+        return (self.page.width or 1200) < self.mobile_breakpoint
+
     def _init_components(self):
-        # Brand component
         self.app_brand = AppBrandComponent(compact_mode=self.is_mobile)
-        
-        # Search component
-        self.search_component = SearchComponent(
-            page=self.page,
-            suggestions=self.search_suggestions,
-            on_search=self._handle_search,
-            mobile_mode=self.is_mobile
-        )
-        
-        # Tools component
-        self.tools_component = ToolsComponent(
-            tools=self.tools_config,
-            mobile_mode=self.is_mobile
-        )
-        
-        # User session component
+        self.search_component = SearchComponent(page=self.page, on_search=self._handle_search,
+                                                mobile_mode=self.is_mobile)
+        self.tools_component = ToolsComponent(tools=self.tools_config, mobile_mode=self.is_mobile)
         self.user_session = UserSessionComponent(
             user_name="Usuario",
-            user_email="usuario@facret.com",
             on_profile_click=self._handle_profile_click,
-            on_logout_click=self._handle_logout_click
+            on_logout_click=self._handle_logout_click,
         )
-        
-        # Drawer para móvil
-        if self.is_mobile:
-            self._create_mobile_drawer()
-    
+
     def build(self):
-        if self.is_mobile:
-            return self._build_mobile_header()
-        else:
-            return self._build_desktop_header()
-    
-    def _build_desktop_header(self):
-        """Header para desktop con 4 containers en Row"""
+        leading = [icon_button("menu", "Menú", None)] if self.is_mobile else []
         return ft.Container(
-            content=ft.Row([
-                # Container 1: Brand
-                ft.Container(
-                    content=self.app_brand.build(),
-                    width=200,
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-                
-                # Container 2: Search (expandible)
-                ft.Container(
-                    content=self.search_component.build(),
-                    expand=True,
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-                
-                # Container 3: Tools
-                ft.Container(
-                    content=self.tools_component.build(),
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-                
-                # Container 4: User Session
-                ft.Container(
-                    content=self.user_session.build(),
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-            ], 
-            alignment=ft.MainAxisAlignment.START,
-            spacing=0),
-            
-            # Container principal con estilo
-            padding=ft.padding.symmetric(horizontal=16, vertical=8),
-            bgcolor=DriveTheme.SURFACE_WHITE,
-            border=ft.border.only(bottom=ft.BorderSide(1, DriveTheme.GREY_200)),
-            shadow=ft.BoxShadow(
-                spread_radius=0,
-                blur_radius=2,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                offset=ft.Offset(0, 1)
+            content=ft.Row(
+                [
+                    *leading,
+                    self.app_brand.build(),
+                    self.search_component.build(),
+                    self.tools_component.build(),
+                    ft.Container(content=self.user_session.build(), padding=ft.padding.only(left=T.SPACE_S)),
+                ],
+                spacing=0,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
+            height=52,
+            padding=ft.padding.symmetric(horizontal=T.SPACE_L),
+            bgcolor=T.SURFACE,
+            border=ft.border.only(bottom=ft.BorderSide(1, T.OUTLINE)),
         )
-    
-    def _build_mobile_header(self):
-        """Header para móvil con hamburger menu"""
-        return ft.Container(
-            content=ft.Row([
-                # Container 1: Hamburger Menu
-                ft.Container(
-                    content=ft.IconButton(
-                        icon=ft.Icons.MENU,
-                        tooltip="Menú",
-                        on_click=self._toggle_drawer,
-                        icon_color=DriveTheme.GREY_600,
-                    ),
-                    padding=ft.padding.all(4),
-                ),
-                
-                # Container 2: Brand (compacto)
-                ft.Container(
-                    content=self.app_brand.build(),
-                    expand=True,
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-                
-                # Container 3: Search Button + Visible Tools
-                ft.Container(
-                    content=ft.Row([
-                        self.search_component.build(),
-                        self.tools_component.build(),
-                    ], spacing=4),
-                    padding=ft.padding.symmetric(horizontal=4),
-                ),
-                
-                # Container 4: User Session
-                ft.Container(
-                    content=self.user_session.build(),
-                    padding=ft.padding.symmetric(horizontal=8),
-                ),
-            ], 
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            spacing=0),
-            
-            # Container principal móvil
-            padding=ft.padding.symmetric(horizontal=8, vertical=6),
-            bgcolor=DriveTheme.SURFACE_WHITE,
-            border=ft.border.only(bottom=ft.BorderSide(1, DriveTheme.GREY_200)),
-        )
-    
-    def _create_mobile_drawer(self):
-        """Drawer móvil — no implementado (app de escritorio)"""
-        pass
-    
-    def _toggle_drawer(self, e):
-        """Toggle del drawer móvil"""
-        if hasattr(self, 'drawer'):
-            self.page.drawer = self.drawer
-            self.page.drawer.open = not getattr(self.page.drawer, 'open', False)
-            self.page.update()
-    
+
     def _on_page_resize(self, e):
-        """Manejar cambio de tamaño de ventana"""
         old_mobile_state = self.is_mobile
         self.is_mobile = self._check_if_mobile()
-        
-        # Si cambió el estado móvil, reinicializar componentes
         if old_mobile_state != self.is_mobile:
             self._init_components()
-            # Aquí necesitarías rebuilder la UI
-            self._rebuild_header()
-    
-    def _rebuild_header(self):
-        """Reconstruir header cuando cambie el modo"""
-        # Esta función debería ser llamada desde el componente padre
-        # para actualizar completamente la UI
-        pass
-    
+
     # Event handlers
     def _handle_search(self, query: str):
         logger.debug("Búsqueda del encabezado (sin implementar): %s", query)
 
     def _handle_help_click(self, e):
         logger.debug("Ayuda pulsada (sin implementar)")
-    
+
     def _handle_settings_click(self, e):
         if self.on_navigate:
             self.on_navigate("settings")
-    
+
     def _handle_notifications_click(self, e):
         logger.debug("Notificaciones pulsadas (sin implementar)")
 

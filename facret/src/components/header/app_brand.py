@@ -1,54 +1,31 @@
 # =============================
-# components/header/app_brand.py (CORREGIDO)
+# components/header/app_brand.py
 # =============================
 import flet as ft
-from config.theme import DriveTheme
+
+from components.icon import icon
+from components.panel import fui_title
+from config.theme import AppTheme as T
+
 
 class AppBrandComponent:
-    def __init__(self, app_name: str = "Facret Drive", icon: str = ft.Icons.FOLDER_SPECIAL, compact_mode: bool = False):
+    """Marca de la app: ícono + nombre en letra condensada (estilo "Expediente")."""
+
+    def __init__(self, app_name: str = "FACRET", icon_name: str = "folder-library", compact_mode: bool = False):
         self.app_name = app_name
-        self.icon = icon
+        self.icon_name = icon_name
         self.compact_mode = compact_mode
-    
+
     def build(self):
-        # En modo compacto (móvil) solo mostrar ícono o versión corta
-        if self.compact_mode:
-            return ft.Container(
-                content=ft.Row([
-                    ft.Icon(
-                        self.icon,
-                        color=DriveTheme.PRIMARY_BLUE,
-                        size=20
-                    ),
-                    ft.Text(
-                        "Facret",  # Versión corta
-                        size=18,
-                        weight=ft.FontWeight.W_400,
-                        color=DriveTheme.GREY_600
-                    )
-                ], spacing=6),
-                padding=ft.padding.symmetric(horizontal=8, vertical=4),
-            )
-        
-        # Modo desktop completo
         return ft.Container(
-            content=ft.Row([
-                ft.Container(
-                    content=ft.Icon(
-                        self.icon,
-                        color=DriveTheme.PRIMARY_BLUE,
-                        size=22
-                    ),
-                    padding=8,
-                ),
-                ft.Text(
-                    self.app_name,
-                    size=22,
-                    weight=ft.FontWeight.W_400,
-                    color=DriveTheme.GREY_600
-                )
-            ], spacing=8),
-            padding=ft.padding.symmetric(horizontal=16, vertical=8),
-            # Ancho fijo para desktop, flexible para móvil
-            width=None if self.compact_mode else 200,
+            content=ft.Row(
+                [
+                    icon(self.icon_name, size=20, color=T.PRIMARY),
+                    fui_title(self.app_name, size=22, color=T.PRIMARY),
+                ],
+                spacing=T.SPACE_S,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=ft.padding.symmetric(horizontal=T.SPACE_S),
+            width=None if self.compact_mode else 180,
         )

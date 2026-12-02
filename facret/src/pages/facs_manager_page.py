@@ -5,6 +5,7 @@ import flet as ft
 import threading
 from config.theme import AppTheme as T
 from components.icon import icon
+from components.info_hint import InfoHint
 from components.panel import (ActivityLog, page_header, two_column_page, group_separator,
                               group_title, panel_title)
 from logic import facs_manager as fm
@@ -101,6 +102,7 @@ class FacsManagerPage:
         self._running = False
         self._rows: list[ft.Container] = []   # filas de acciones, para desactivarlas
         self._activity_log = ActivityLog(logger)
+        self._info_hint = InfoHint.for_page(page)   # descripción de cada acción, a la derecha
 
     # ── Build ──────────────────────────────────────────────────────────────
 
@@ -125,7 +127,8 @@ class FacsManagerPage:
                 if action["group"] == group:
                     row = self._build_action_row(action)
                     self._rows.append(row)
-                    widgets.append(row)
+                    widgets.append(self._info_hint.attach(row, self._description(action),
+                                                          anchor_width=_ACTIONS_WIDTH))
 
         return ft.Container(
             content=ft.Column(widgets, spacing=0, tight=True),
@@ -133,14 +136,18 @@ class FacsManagerPage:
             padding=ft.padding.only(bottom=T.SPACE_XS),
         )
 
+    @staticmethod
+    def _description(action: dict) -> str:
+        text = action["desc"]
+        if action.get("dangerous"):
+            text += "\nPide confirmación antes de ejecutar."
+        return text
+
     def _build_action_row(self, action: dict) -> ft.Container:
         def on_hover(e):
             e.control.bgcolor = T.SECONDARY_CONTAINER if e.data == "true" else None
             e.control.update()
 
-        tooltip = action["desc"]
-        if action.get("dangerous"):
-            tooltip += "\nPide confirmación antes de ejecutar."
         return ft.Container(
             content=ft.Row(
                 [
@@ -154,7 +161,6 @@ class FacsManagerPage:
             margin=ft.margin.symmetric(horizontal=T.SPACE_XS),
             padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S),
             border_radius=T.RADIUS,
-            tooltip=tooltip,
             on_hover=on_hover,
             on_click=lambda e, a=action: self._request_run(a),
             ink=True,
@@ -163,6 +169,7 @@ class FacsManagerPage:
     # ── Action execution ───────────────────────────────────────────────────
 
     def _request_run(self, action: dict):
+        self._info_hint.hide()   # al hacer clic se abre un diálogo y el ratón puede no "salir" de la fila
         folder = load_config().get("carpeta_trabajo", "").strip()
         if not folder:
             self._log("Selecciona una carpeta de trabajo desde el panel superior.")

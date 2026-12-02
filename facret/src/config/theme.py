@@ -100,6 +100,7 @@ class AppTheme:
     # Fondos de componentes (cards, sidebar, header)
     SURFACE           = "#ffffff"
     SURFACE_VARIANT   = "#f0f7f8"   # fondo de la página — blanco con tinte teal
+    SOFT_BACKGROUND   = "#e4eef0"   # franjas y bloques muy claros (barra de carpeta, buscador)
     ON_SURFACE        = "#1a2b2e"   # texto principal
     ON_SURFACE_VARIANT = "#3d5a5e"  # texto secundario, placeholders, subtítulos
 
@@ -118,7 +119,7 @@ class AppTheme:
     PRIMARY_BLUE  = PRIMARY
     SURFACE_WHITE = SURFACE
     GREY_50       = SURFACE_VARIANT
-    GREY_100      = "#e4eef0"
+    GREY_100      = SOFT_BACKGROUND
     GREY_200      = OUTLINE
     GREY_600      = ON_SURFACE_VARIANT
     GREY_800      = ON_SURFACE
@@ -173,6 +174,7 @@ class AppTheme:
         cls.SECONDARY           = p["secondary"]
         cls.SECONDARY_CONTAINER = p["secondary_container"]
         cls.SURFACE_VARIANT     = p["surface_variant"]
+        cls.SOFT_BACKGROUND     = p["soft_background"]
         cls.ON_SURFACE          = p["on_surface"]
         cls.ON_SURFACE_VARIANT  = p["on_surface_variant"]
         cls.OUTLINE             = p["outline"]
@@ -181,7 +183,7 @@ class AppTheme:
         cls.PRIMARY_BLUE  = cls.PRIMARY
         cls.SURFACE_WHITE = cls.SURFACE
         cls.GREY_50       = cls.SURFACE_VARIANT
-        cls.GREY_100      = p["soft_background"]
+        cls.GREY_100      = cls.SOFT_BACKGROUND
         cls.GREY_200      = cls.OUTLINE
         cls.GREY_600      = cls.ON_SURFACE_VARIANT
         cls.GREY_800      = cls.ON_SURFACE
@@ -210,13 +212,11 @@ class AppTheme:
                 shape=ft.RoundedRectangleBorder(radius=T.RADIUS * 2),
                 elevation=2,
             ),
-            tooltip_theme=ft.TooltipTheme(
-                decoration=ft.BoxDecoration(bgcolor=ft.Colors.with_opacity(0.92, T.ON_SURFACE),
-                                            border_radius=T.RADIUS),
-                text_style=ft.TextStyle(size=12, color=T.SURFACE, font_family=T.FONT_TEXT),
-                padding=ft.padding.symmetric(horizontal=T.SPACE_S, vertical=T.SPACE_XS),
-                wait_duration=400,
-            ),
+            # Tooltip estándar de Flet (fondo gris oscuro, letra blanca). No usar `decoration`
+            # ni `text_style` aquí: en Flet 0.28 el fondo propio no se aplica y la letra queda
+            # blanca sobre transparente. Solo se alarga la espera para que no aparezca al
+            # cruzar una lista con el ratón.
+            tooltip_theme=ft.TooltipTheme(wait_duration=800),
             divider_theme=ft.DividerTheme(color=T.OUTLINE, thickness=1, space=1),
             scrollbar_theme=ft.ScrollbarTheme(thickness=6, radius=T.RADIUS,
                                               thumb_color=ft.Colors.with_opacity(0.35, T.ON_SURFACE_VARIANT)),
