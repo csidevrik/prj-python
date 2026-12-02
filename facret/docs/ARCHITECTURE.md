@@ -72,7 +72,7 @@ pages/
 
 **Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
 
-**Estilo compacto (en curso: Gestión FACS y Download FACS):** las páginas se arman con `components/panel.py`; las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
+**Estilo "Expediente" (en curso):** `AppTheme.get_theme()` fija para TODA la app la letra (Barlow), y el aspecto por defecto de botones, diálogos (velo crema), tooltips, divisores y barras de desplazamiento; `AppTheme.FUENTES` registra las fuentes. Un control solo se ve distinto si su código lo pide, y eso es lo que se va quitando página por página. Gestión FACS y Download FACS ya se arman con `components/panel.py`; las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
 
 ### Nivel 3: Lógica de negocio (`logic/`)
 

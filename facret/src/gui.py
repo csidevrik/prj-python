@@ -66,7 +66,7 @@ def run_drive_gui():
         page.spacing = 0
         page.theme_mode = ft.ThemeMode.LIGHT
         page.theme = DriveTheme.get_theme()
-        page.fonts = FUENTES   # fuente de íconos (components/icono.py)
+        page.fonts = {**FUENTES, **DriveTheme.FUENTES}   # íconos (components/icono.py) + Barlow (theme.py)
 
         # ctx guarda referencias mutables a los componentes activos.
         # on_navigate cierra sobre ctx para siempre usar la instancia actual.

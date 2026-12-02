@@ -7,6 +7,9 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Estilo "Expediente" en toda la app** (02/12/2026) — en 4 pasos, el estilo vive en `config/theme.py` y los componentes lo heredan
+  - Paso 1, tema global: letra Barlow Medium para todo el texto, Barlow Condensed para títulos y Consolas para números (`FUENTE_TEXTO`, `FUENTE_TITULOS`, `FUENTE_NUMEROS`); las fuentes se registran desde `AppTheme.FUENTES`. Estilo por defecto de Flet para botones (esquinas de 4), diálogos (velo crema), tooltips, divisores y barras de desplazamiento
+  - Pendiente: paso 2 (marco: header, toolbar, carpeta, sidebar con barra tomate), paso 3 (Principal, Contratos, Configuración), paso 4 (prueba que impide colores escritos a mano + regla R12)
 - **Servicio de Outlook y selector de carpetas** (02/12/2026)
   - `logic/outlook_service.py`: único lugar que habla con Outlook para carpetas. Lista todas las cuentas y bandejas por niveles (`cuentas()`, `subcarpetas()`), resuelve rutas cortas (`Inbox\...`) y completas (`\\cuenta\...`) con `obtener_carpeta()`. Cada operación abre su propia conexión, para poder usarse desde cualquier hilo. La descarga ya lo usa; el clasificador y el envío de correos pasarán después
   - `components/panel.py`: `ventana_flotante()` con rasgos FUI (esquinas en L, velo crema, títulos condensados)

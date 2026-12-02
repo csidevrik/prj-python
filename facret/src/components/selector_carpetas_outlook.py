@@ -61,7 +61,7 @@ class SelectorCarpetasOutlook:
             on_change=lambda e: self._pintar(),
         )
         self._subtitulo = etiqueta_fui("Conectando con Outlook…")
-        self._txt_ruta = ft.Text("—", size=12, font_family="Consolas", color=T.ON_SURFACE,
+        self._txt_ruta = ft.Text("—", size=12, font_family=T.FUENTE_NUMEROS, color=T.ON_SURFACE,
                                  selectable=True, expand=True)
         self._btn_usar = ft.FilledButton(
             content=ft.Text("USAR CARPETA", font_family=T.FUENTE_TITULOS, size=14,
@@ -276,7 +276,7 @@ class SelectorCarpetasOutlook:
                     icono(simbolo, size=15, color=T.ACENTO if elegida else T.PRIMARY),
                     ft.Row(texto, spacing=T.ESPACIO_S, expand=True),
                     ft.Text("" if nodo.cantidad is None or nodo.nivel == 0 else str(nodo.cantidad),
-                            size=12, font_family="Consolas",
+                            size=12, font_family=T.FUENTE_NUMEROS,
                             color=T.ACENTO if elegida else T.ON_SURFACE_VARIANT),
                 ],
                 spacing=6,

@@ -268,7 +268,7 @@ class Registro:
             ft.Row(
                 [
                     ft.Text(datetime.now().strftime("%H:%M:%S"), size=12, color=T.ON_SURFACE_VARIANT,
-                            font_family="Consolas"),
+                            font_family=T.FUENTE_NUMEROS),
                     ft.Text(msg, size=12, color=color, selectable=True, expand=True),
                 ],
                 spacing=T.ESPACIO_S,
