@@ -7,6 +7,12 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Distribución, paso B3: Configuración armada desde una lista de opciones** (02/12/2026) — al estilo de VS Code
+  - `config/settings_schema.py`: la lista de opciones (clave, nombre, tipo, grupo, descripción). Agregar una opción = una línea. Las claves guardadas no cambian (`carpeta_trabajo`, `carpeta_outlook`, `correo_remitente`, `paleta`)
+  - `logic/settings.py`: `save_setting()` valida antes de guardar (la carpeta existe, el correo tiene forma de correo, la carpeta de Outlook empieza por la bandeja, la paleta existe). Si el valor no sirve, no se guarda nada y se dice por qué
+  - `components/settings_form.py`: fila "nombre y descripción · valor · botón" y panel de grupo, genéricos
+  - Configuración: **Datos** (carpeta de trabajo con "Cambiar…"; dónde está el archivo de configuración, solo a la vista), **Outlook** (carpeta de correo con el árbol de Outlook; remitente con "Editar", el diálogo no se cierra si el correo no es válido) y **Apariencia** (paletas)
+  - La barra de carpeta de trabajo de arriba guarda con la misma validación; cambiar la carpeta en Configuración actualiza la barra y el menú lateral
 - **Distribución, paso B2: "Acerca de FACRET" en ventana flotante** (02/12/2026) — `components/about_window.py`, con la misma ventana FUI del selector de carpetas (`floating_window`). Se abre desde el menú "…" del pie del menú lateral y sale de Configuración, que queda solo con la paleta (la sección "Datos" llega en B3). Muestra la versión de FACRET, Flet y Python, dónde están la configuración y el registro, y los créditos (Codicons CC BY 4.0, Barlow OFL). "Copiar datos" deja la versión y las rutas en el portapapeles para reportar un problema desde otra PC. ROADMAP: barra de título propia del color del tema, para después de B3
 - **Distribución, paso B: configuración fuera del programa y a prueba de daños** (02/12/2026) — `logic/config_manager.py` (autorizado para este cambio)
   - Vive en `%APPDATA%\FACRET\facs_config.json`: actualizar o reinstalar FACRET no la borra, y es la misma ruta en todas las PCs. Se edita solo desde Configuración

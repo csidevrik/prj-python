@@ -5,8 +5,10 @@ import flet as ft
 
 from components.icon import icon
 from components.panel import fui_label, icon_button
+from config.settings_schema import setting_by_key
 from config.theme import AppTheme as T
-from logic.config_manager import load_config, save_config
+from logic.config_manager import load_config
+from logic.settings import save_setting
 
 
 class WorkingFolderPanel:
@@ -35,10 +37,10 @@ class WorkingFolderPanel:
             self._save_folder_and_notify()
 
     def _save_folder_and_notify(self):
-        """Guarda la carpeta en config y notifica a los observadores."""
-        data = load_config()
-        data["carpeta_trabajo"] = self._current_folder
-        save_config(data)
+        """Guarda la carpeta (con la misma validación que Configuración) y notifica a los observadores."""
+        if save_setting(setting_by_key("carpeta_trabajo"), self._current_folder):
+            self.update()   # no se guardó: vuelve a mostrar la carpeta anterior
+            return
 
         # Notificar a gui.py para actualizar sidebar
         if "on_config_change" in self.page.data:

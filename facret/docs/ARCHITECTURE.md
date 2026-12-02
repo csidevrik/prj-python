@@ -61,6 +61,7 @@ components/
 ├── settings_panel.py          # temas + acerca de
 ├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
 ├── icon.py                    # icon("name"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
+├── settings_form.py           # piezas genéricas de Configuración: setting_row, settings_group
 ├── about_window.py            # ventana flotante "Acerca de FACRET" (menú "…" del pie): versión, rutas, créditos, "Copiar datos"
 ├── info_hint.py               # InfoHint: ficha de descripción a la derecha de una fila (en vez del tooltip, para textos largos)
 ├── panel.py                   # estilo compacto: page_header, two_column_page, single_column_page, títulos, action_row, key_value_row, stat_tile, botones, search_box, ActivityLog, floating_window (FUI)
@@ -84,6 +85,7 @@ Sin dependencias de Flet.
 ```
 logic/
 ├── config_manager.py          # lee y guarda %APPDATA%\FACRET\facs_config.json: guardado seguro, copia .bak y recuperación si se daña
+├── settings.py                # valida y guarda una opción de Configuración (save_setting): lo inválido no se guarda
 ├── logger.py                  # logger único → logs/facret.log (ver docs/desarrollo/logging.md)
 ├── folder_stats.py            # estadísticas de la carpeta de trabajo
 ├── outlook_service.py         # ÚNICO lugar que recorre carpetas de Outlook: cuentas, subcarpetas, rutas
@@ -129,6 +131,7 @@ Dataclasses simples, sin lógica de negocio.
 config/
 ├── theme.py                   # AppTheme (Material Design 3)
 ├── menu_config.py             # menú de navegación (fuente única)
+├── settings_schema.py         # opciones de Configuración (clave, nombre, tipo, grupo): la pantalla se arma desde aquí
 ├── gradients.json             # gradientes para temas (plan)
 ├── facs_config.json           # ubicación ANTERIOR de la configuración: solo se copia la primera vez (fuera de Git)
 ├── facs_config.example.json   # plantilla vacía
