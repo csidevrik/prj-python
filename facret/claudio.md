@@ -95,6 +95,11 @@ Antes de escribir una función, buscar si ya existe una que haga lo mismo y usar
 
 Una página no copia colores, medidas ni lógica: los pide. Ejemplo y detalle en `docs/ARCHITECTURE.md` → "Principios de diseño".
 
+### R14. Los colores solo se escriben en `config/theme.py` (2026-12-02)
+Ningún archivo fuera de `src/config/theme.py` escribe un color a mano: ni `"#1a73e8"` ni `ft.Colors.GREY_50`. Se usa por nombre desde `AppTheme` (`T.PRIMARY`, `T.SURFACE_VARIANT`, `T.ACCENT`…); si el color que hace falta no existe, se agrega en `theme.py` con un comentario de para qué sirve. Así el cambio de paleta llega a toda la app. Se permiten `ft.Colors.TRANSPARENT` (sin color) y `ft.Colors.with_opacity(…, T.ALGO)`.
+
+La cumple sola la prueba `tests/test_no_hardcoded_colors.py`: si alguien escribe un color a mano, `pytest` falla y dice el archivo y la línea. Tamaños y fuentes también se piden por nombre (`T.TEXT`, `T.SPACE_M`, `T.FONT_NUMBERS`), pero todavía quedan números escritos en código viejo y la prueba no los revisa.
+
 ---
 
 ## 2. Decisiones fechadas

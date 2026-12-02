@@ -102,7 +102,7 @@ def run_drive_gui():
             content_area = ft.Container(
                 content=_load_page("pages.home_page.HomePage", page),
                 expand=True,
-                bgcolor=ft.Colors.GREY_50,
+                bgcolor=DriveTheme.SURFACE_VARIANT,
             )
 
             ctx["header"]          = header

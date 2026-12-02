@@ -219,6 +219,7 @@ Outlook ──(clasificador, cada hora)──► FACS\TELECOM
    | Cómo se recorre Outlook | `logic/outlook_service.py` | Descarga, selector de carpetas (y luego el clasificador) |
 
    **Ejemplo:** antes, el panel de Configuración copiaba a mano 5 colores de la paleta al tema. Cambiaban solo esos 5, la paleta no se guardaba y `gui.py` no podía reutilizar esa copia al arrancar. Ahora el panel pide `AppTheme.apply_palette(name)`: el tema cambia **todos** sus colores, y la misma función sirve en los tres lugares.
+8. **Colores solo en `config/theme.py`** (regla R14). Fuera de ese archivo los colores se piden por nombre (`T.PRIMARY`). Lo vigila `tests/test_no_hardcoded_colors.py`: un `"#1a73e8"` o `ft.Colors.GREY_50` en cualquier otro archivo hace fallar `pytest` con el archivo y la línea.
 
 ### ¿Por qué estas herramientas?
 - **Flet:** interfaz de escritorio desde Python, Material Design 3, sin JavaScript.
