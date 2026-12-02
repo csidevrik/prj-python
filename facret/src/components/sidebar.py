@@ -4,6 +4,7 @@
 import flet as ft
 from typing import Callable, Optional
 
+from components.about_window import AboutWindow
 from components.icon import icon
 from components.panel import fui_label, icon_button, search_box
 from config.menu_config import MENU_ITEMS, search_menu
@@ -190,6 +191,7 @@ class DriveSidebarComponent:
             # Perfil, Ayuda y Cerrar sesión vuelven cuando tengan una función real
             items=[
                 self._popup_item("gear", "Configuración", lambda e: self._on_system_nav("settings")),
+                self._popup_item("info", "Acerca de FACRET", lambda e: AboutWindow(self.page).open()),
             ],
         )
         return ft.Container(

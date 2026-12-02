@@ -13,12 +13,10 @@ Cómo funciona el cambio de paleta:
 """
 import flet as ft
 from components.icon import icon
-from components.panel import (group_separator, key_value_row, page_header, panel_title,
-                              single_column_page, text_button)
+from components.panel import page_header, panel_title, single_column_page, text_button
 from config.theme import DEFAULT_PALETTE, PALETTES, AppTheme as T
 from logic.config_manager import load_config, save_config
 from logic.logger import get_logger
-from version import __version__
 
 logger = get_logger(__name__)
 
@@ -34,8 +32,8 @@ class SettingsPanel:
     def build(self) -> ft.Control:
         return single_column_page(
             page_header("gear", "Configuración", "Apariencia y datos de FACRET"),
-            ft.Column([self._build_theme_section(), self._build_about_section()],
-                      spacing=T.SPACE_M, tight=True),
+            # "Acerca de FACRET" está en el menú "…" del pie del menú lateral (components/about_window.py)
+            ft.Column([self._build_theme_section()], spacing=T.SPACE_M, tight=True),
         )
 
     # ── Paletas ───────────────────────────────────────────────────────────
@@ -119,33 +117,6 @@ class SettingsPanel:
             padding=T.SPACE_S,
             on_click=lambda e, name=theme["name"]: self._apply_palette(name),
             tooltip=None if is_active else f"Usar la paleta {theme['name']}",
-        )
-
-    # ── Acerca de ─────────────────────────────────────────────────────────
-
-    def _build_about_section(self):
-        rows = [
-            key_value_row("Versión", __version__, numeric=True, label_width=140),
-            key_value_row("Motor UI", "Flet (Flutter)", label_width=140),
-            key_value_row("Fuente de facturas", "Outlook local (COM)", label_width=140),
-            key_value_row("Paleta activa", T.ACTIVE_PALETTE, label_width=140),
-        ]
-        body = []
-        for n, row in enumerate(rows):
-            if n:
-                body.append(group_separator())
-            body.append(ft.Container(content=row, padding=ft.padding.symmetric(vertical=T.SPACE_XS)))
-        return ft.Container(
-            content=ft.Column(
-                [
-                    panel_title("info", "Acerca de FACRET"),
-                    ft.Container(content=ft.Column(body, spacing=0, tight=True),
-                                 padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_S)),
-                ],
-                spacing=0,
-                tight=True,
-            ),
-            **T.get_panel_style(),
         )
 
     # ── Apply palette ─────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Distribución, paso B2: "Acerca de FACRET" en ventana flotante** (02/12/2026) — `components/about_window.py`, con la misma ventana FUI del selector de carpetas (`floating_window`). Se abre desde el menú "…" del pie del menú lateral y sale de Configuración, que queda solo con la paleta (la sección "Datos" llega en B3). Muestra la versión de FACRET, Flet y Python, dónde están la configuración y el registro, y los créditos (Codicons CC BY 4.0, Barlow OFL). "Copiar datos" deja la versión y las rutas en el portapapeles para reportar un problema desde otra PC. ROADMAP: barra de título propia del color del tema, para después de B3
 - **Distribución, paso B: configuración fuera del programa y a prueba de daños** (02/12/2026) — `logic/config_manager.py` (autorizado para este cambio)
   - Vive en `%APPDATA%\FACRET\facs_config.json`: actualizar o reinstalar FACRET no la borra, y es la misma ruta en todas las PCs. Se edita solo desde Configuración
   - Primera vez: se copia la configuración anterior (`src/config/facs_config.json`); la original no se borra

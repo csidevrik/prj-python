@@ -34,6 +34,7 @@ CODICONS = {
     "chevron-right":  0xEAB6,
     "clear-all":      0xEABF,
     "close":          0xEA76,
+    "copy":           0xEBCC,
     "cloud-download": 0xEAC2,
     "code":           0xEAC4,
     "database":       0xEACE,

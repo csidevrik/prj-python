@@ -8,7 +8,7 @@ Todo lo pendiente y planeado, en un solo lugar. Cuando algo empieza, pasa a `CHA
 Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.md).
 - [x] **A:** una sola versión (`src/version.py`, igual a `pyproject.toml`), visible en Configuración y en el log.
 - [x] **B:** configuración en `%APPDATA%\FACRET`, con guardado seguro y recuperación si se daña.
-- [ ] **B2:** "Acerca de FACRET" como ventana flotante desde el menú "…" del pie (sale de Configuración).
+- [x] **B2:** "Acerca de FACRET" como ventana flotante desde el menú "…" del pie (sale de Configuración).
 - [ ] **B3:** Configuración armada desde una lista de opciones (`config/settings_schema.py`, al estilo VS Code), con la sección "Datos" (carpeta de trabajo, Outlook) y la ubicación del archivo solo a la vista.
 - [ ] El log (`logs/facret.log`) también debe salir de la carpeta del programa antes del .exe (paso D).
 - [ ] **C:** CI en GitHub Actions: `pytest` en Windows en cada push.
@@ -37,6 +37,7 @@ Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.m
 - [x] Página principal con datos reales; buscador del header que busca páginas (02/12/2026).
 - [x] Botones sin función ocultos: ayuda, perfil, cerrar sesión; campana sin número falso (02/12/2026). Implementarlos cuando haga falta.
 - [x] Menú lateral con scroll cuando crece (02/12/2026).
+- [ ] Barra de título propia del color del tema (estilo Logitech/VS Code): esconder la de Windows (`page.window.title_bar_hidden`), arrastrar desde el header (`ft.WindowDragArea`) y botones minimizar/maximizar/cerrar con Codicons (`chrome-*`), colores de `theme.py`. Se pierde el menú de acomodo de Windows 11 al pasar sobre maximizar. Después de B2 y B3.
 - [ ] Vista "Proceso del mes" y nombres de menú más claros.
 - [ ] Sacar el nombre y el correo escritos en `components/sidebar.py`.
 - [ ] Temas con gradientes (`config/gradients.json`).

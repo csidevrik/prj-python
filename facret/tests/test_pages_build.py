@@ -61,6 +61,24 @@ def test_settings_panel_builds():
     assert isinstance(SettingsPanel(FakePage()).build(), ft.Control)
 
 
+def test_about_window_opens_and_copies_version_and_paths():
+    from components import about_window
+    from version import __version__
+    page = FakePage()
+    copied = []
+    page.set_clipboard = copied.append
+    window = about_window.AboutWindow(page)
+    window.open()
+    assert isinstance(page.opened[-1], ft.AlertDialog)
+
+    window._copied.update = lambda: None          # el control no está en una ventana real
+    window._copy(None)
+    text = copied[-1]
+    assert f"FACRET: {__version__}" in text
+    assert "Configuración:" in text and "Registro:" in text
+    assert "Codicons" not in text                 # los créditos no van al portapapeles
+
+
 def test_home_page_builds_with_and_without_last_download(monkeypatch):
     from pages import home_page
     last = {"fecha": "01/12/2026 10:02", "correos": 103, "descargados": 206, "saltados": 12}
