@@ -12,7 +12,7 @@
 ## Por tema
 | Carpeta | Contenido |
 |---|---|
-| [desarrollo/](desarrollo/) | [logging.md](desarrollo/logging.md) (registro de eventos), [helpers.md](desarrollo/helpers.md) (componentes visuales reutilizables), [FLET_BASE_PROMPT.md](desarrollo/FLET_BASE_PROMPT.md) (plantilla general para proyectos Flet) |
+| [desarrollo/](desarrollo/) | [logging.md](desarrollo/logging.md) (registro de eventos), [helpers.md](desarrollo/helpers.md) (componentes visuales reutilizables), [FLET_BASE_PROMPT.md](desarrollo/FLET_BASE_PROMPT.md) (plantilla general para proyectos Flet), [ventana_propia_y_zonas.md](desarrollo/ventana_propia_y_zonas.md) (barra de título propia y FancyZones; notas para Linux) |
 | [facturas/](facturas/) | [clasificador_facturas.md](facturas/clasificador_facturas.md): instalación y problemas del clasificador de correos |
 | [etapa/](etapa/) | [cargar_facturas.md](etapa/cargar_facturas.md): procedimiento mensual de la carga en Pago Empresas. [PROMPT_carga_facturas.md](etapa/PROMPT_carga_facturas.md): requerimiento original |
 | [contratos/](contratos/) | [DESIGN.md](contratos/DESIGN.md) (diseño del módulo de contratos), [CONTRATOS_ETAPA_MONGO.md](contratos/CONTRATOS_ETAPA_MONGO.md) (contratos e incidentes en MongoDB), [mqtt-monitoring.md](contratos/mqtt-monitoring.md) (monitoreo futuro) |
