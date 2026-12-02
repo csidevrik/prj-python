@@ -129,10 +129,31 @@ def test_header_search_lists_pages_and_enter_opens_the_first():
     assert search._card in page.overlay and not search._card.visible
 
     search.show_results("contra")
-    assert search._card.visible and len(search._results.controls) == 1
+    assert search._card.visible and search._barrier.visible and len(search._results.controls) == 1
     search._on_submit(None)                 # Enter
     assert visited == ["contracts"]
-    assert not search._card.visible and search.search_field.value == ""
+    assert not search._card.visible and not search._barrier.visible and search.search_field.value == ""
+
+    search.show_results("dow")
+    search._barrier.on_click(None)          # clic fuera de la lista: se cierra sin abrir nada
+    assert not search._card.visible and visited == ["contracts"]
+
+
+def test_header_search_also_finds_settings_and_about(monkeypatch):
+    from components.header import responsive_header
+    page = FakePage()
+    header = responsive_header.ResponsiveDriveHeader(page)
+    visited, opened = [], []
+    header.on_navigate = visited.append
+    monkeypatch.setattr(responsive_header, "AboutWindow", lambda p: type("W", (), {"open": lambda s: opened.append(1)})())
+
+    labels = lambda q: [e.label for e in header.search_entries(q)]
+    assert labels("facs")[:2] == ["Download FACS", "Gestión FACS"]          # páginas primero
+    assert "Configuración" in labels("ajustes")                              # por palabras extra
+    assert labels("remitente") == ["Remitente"]
+    header.search_entries("remitente")[0].on_select()
+    header.search_entries("acerca")[0].on_select()
+    assert visited == ["settings"] and opened == [1]
 
 
 class FakeWindow:
@@ -157,7 +178,10 @@ def test_custom_title_bar_drags_the_window_and_has_window_buttons():
     page = FakePage()
     page.window = FakeWindow()
     header = ResponsiveDriveHeader(page, window_controls=True)
-    assert isinstance(header.build(), ft.WindowDragArea)       # arrastrar = mover la ventana
+    row = header.build().content.controls
+    drag_areas = [c for c in row if isinstance(c, ft.WindowDragArea)]
+    assert len(drag_areas) == 2                                # la marca y el espacio antes de los botones
+    assert isinstance(row[-1], ft.Row) and not isinstance(row[-1], ft.WindowDragArea)   # botones FUERA
     controls = header.window_controls
     assert page.window.on_event == controls._on_window_event
 

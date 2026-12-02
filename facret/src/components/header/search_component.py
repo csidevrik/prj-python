@@ -2,41 +2,60 @@
 # components/header/search_component.py
 # =============================
 """
-Buscador del header: busca páginas del menú (igual que el buscador del menú lateral,
-con `config.menu_config.search_menu`) y muestra los resultados en una lista flotante
-debajo de la caja. Clic en un resultado, o Enter, abre la página.
+Buscador del header: muestra en una lista flotante, bajo la caja, las entradas que
+coinciden con lo escrito. Clic en una entrada, o Enter, la abre.
+
+Qué se puede buscar lo decide quien lo usa con `entries(query)`: el header combina
+las páginas del menú (config.menu_config.search_menu, igual que el menú lateral)
+con acciones como "Configuración" o "Acerca de FACRET" (ver responsive_header.py).
+
+Cerrar la lista: como un menú desplegable, detrás de ella hay una capa invisible que
+cubre la ventana; un clic fuera la cierra. (No se cierra al perder el foco la caja:
+eso ocurre al presionar el botón, y si el clic duraba un poco, la lista desaparecía
+antes de soltarlo y el clic en el resultado se perdía.)
 """
-import threading
+from dataclasses import dataclass
 from typing import Callable, Optional
 
 import flet as ft
 
 from components.panel import action_row, search_box
-from config.menu_config import search_menu
 from config.theme import AppTheme as T
 
 _RESULTS_WIDTH = 420
-_HIDE_DELAY = 0.2   # al perder el foco se espera un poco: si no, el clic en un resultado no llega
+_MAX_RESULTS = 8
+
+
+@dataclass(frozen=True)
+class SearchEntry:
+    """Una entrada que el buscador puede encontrar y abrir."""
+    label: str
+    icon: str                            # nombre en components/icon.py
+    on_select: Callable[[], None]
+    detail: str | None = None            # texto gris al lado ("en Configuración")
+    keywords: str = ""                   # palabras extra donde también se busca
+
+    def matches(self, query: str) -> bool:
+        return query in f"{self.label} {self.keywords}".lower()
 
 
 class SearchComponent:
     def __init__(
         self,
         page: ft.Page,
+        entries: Callable[[str], list[SearchEntry]],
         placeholder: str = "Buscar en FACRET…",
-        on_select: Optional[Callable[[str], None]] = None,
         anchor_left: float = 0,
         anchor_top: float = 0,
         height: int = 34,
     ):
-        """`on_select(key)` abre la página elegida. `anchor_left`/`anchor_top` son la
-        posición en la ventana donde empieza la lista de resultados (bajo la caja)."""
+        """`entries(query)` devuelve las entradas que coinciden. `anchor_left`/`anchor_top`
+        son la posición en la ventana donde empieza la lista (bajo la caja)."""
         self.page = page
-        self.on_select = on_select
+        self.entries = entries
         self._box, self.search_field = search_box(placeholder, self._on_change, filled=True, height=height)
         self.search_field.on_submit = self._on_submit
-        self.search_field.on_blur = lambda e: self._hide_later()
-        self._matches: list = []
+        self._matches: list[SearchEntry] = []
         self._results = ft.Column(spacing=0, tight=True)
         self._card = ft.Container(
             content=self._results,
@@ -48,10 +67,14 @@ class SearchComponent:
             top=anchor_top,
             visible=False,
         )
+        # Capa invisible detrás de la lista: un clic fuera de la lista la cierra
+        self._barrier = ft.Container(left=0, top=0, right=0, bottom=0, bgcolor=ft.Colors.TRANSPARENT,
+                                     on_click=lambda e: self.close(), visible=False)
 
     def build(self):
-        if self._card not in self.page.overlay:   # la vista se reconstruye al cambiar el tema
-            self.page.overlay.append(self._card)
+        for layer in (self._barrier, self._card):         # la capa primero, la lista encima
+            if layer not in self.page.overlay:            # la vista se reconstruye al cambiar el tema
+                self.page.overlay.append(layer)
         return ft.Container(
             content=self._box,
             expand=True,
@@ -64,41 +87,34 @@ class SearchComponent:
         self.show_results(e.control.value or "")
 
     def show_results(self, query: str):
-        self._matches = search_menu(query)
-        if not query.strip():
-            self._card.visible = False
-        else:
-            self._results.controls = [
-                action_row(item.icon, item.label, lambda e, k=item.key: self._select(k),
-                           detail=f"en {parent.label}" if parent else None)
-                for item, parent in self._matches
-            ] or [ft.Container(
-                content=ft.Text("Ninguna página coincide", size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
-                padding=ft.padding.symmetric(horizontal=T.SPACE_L, vertical=T.SPACE_S),
-            )]
-            self._card.visible = True
+        query = query.strip().lower()
+        if not query:
+            self.close()
+            return
+        self._matches = self.entries(query)[:_MAX_RESULTS]
+        self._results.controls = [
+            action_row(entry.icon, entry.label, lambda e, en=entry: self._select(en), detail=entry.detail)
+            for entry in self._matches
+        ] or [ft.Container(
+            content=ft.Text("No hay coincidencias", size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
+            padding=ft.padding.symmetric(horizontal=T.SPACE_L, vertical=T.SPACE_S),
+        )]
+        self._card.visible = self._barrier.visible = True
         self._refresh()
 
     def _on_submit(self, e):
         if self._matches:
-            self._select(self._matches[0][0].key)   # Enter abre el primer resultado
+            self._select(self._matches[0])   # Enter abre la primera entrada
 
-    def _select(self, key: str):
+    def _select(self, entry: SearchEntry):
         self.search_field.value = ""
-        self._matches = []
-        self._card.visible = False
-        self._refresh()
-        if self.on_select:
-            self.on_select(key)
+        self.close()
+        entry.on_select()
 
-    def _hide_later(self):
-        def hide():
-            if self._card.visible:
-                self._card.visible = False
-                self._refresh()
-        timer = threading.Timer(_HIDE_DELAY, hide)
-        timer.daemon = True
-        timer.start()
+    def close(self):
+        self._matches = []
+        self._card.visible = self._barrier.visible = False
+        self._refresh()
 
     def _refresh(self):
         try:

@@ -12,6 +12,9 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
   - `components/header/window_controls.py`: minimizar, maximizar/restaurar y cerrar (46 px, Codicons `chrome-*`); cerrar se pone rojo de Windows (`AppTheme.WINDOW_CLOSE_HOVER`). El ícono maximizar/restaurar sigue los cambios hechos por fuera (doble clic, Win + flechas, barra de tareas)
   - La abejita de FACRET reemplaza al ícono de Codicons: `assets/logo.png`, recortada de `favicon.png` sin la palabra (los originales no cambian)
   - `gui.CUSTOM_TITLE_BAR = False` vuelve a la barra normal de Windows sin tocar nada más
+  - Corregido (02/12/2026): minimizar a veces necesitaba dos clics. Los botones de ventana, las herramientas y el buscador quedaban dentro de la zona de arrastre, que espera un posible doble clic (maximizar) antes de pasar cada clic; ahora la zona de arrastre es solo la marca y los espacios libres
+  - Corregido (02/12/2026): clic en un resultado del buscador del header no abría la página si el clic duraba más de 0,2 s (la lista se escondía al perder el foco la caja). Ahora se cierra con una capa invisible detrás, como un menú desplegable: clic fuera la cierra, clic en un resultado lo abre
+  - El buscador del header también encuentra "Configuración", "Acerca de FACRET" y cada opción de Configuración (carpeta de trabajo, remitente, paleta…), que llevan a Configuración
 - **Distribución, paso B3: Configuración armada desde una lista de opciones** (02/12/2026) — al estilo de VS Code
   - `config/settings_schema.py`: la lista de opciones (clave, nombre, tipo, grupo, descripción). Agregar una opción = una línea. Las claves guardadas no cambian (`carpeta_trabajo`, `carpeta_outlook`, `correo_remitente`, `paleta`)
   - `logic/settings.py`: `save_setting()` valida antes de guardar (la carpeta existe, el correo tiene forma de correo, la carpeta de Outlook empieza por la bandeja, la paleta existe). Si el valor no sirve, no se guarda nada y se dice por qué
