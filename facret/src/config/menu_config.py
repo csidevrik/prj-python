@@ -83,5 +83,14 @@ def flat_menu() -> List[tuple]:
     return result
 
 
+def search_menu(query: str) -> List[tuple]:
+    """Páginas del menú cuyo nombre contiene `query` (sin distinguir mayúsculas).
+    Retorna [(MenuItem, parent_MenuItem | None)]. La usan el buscador del header y el del menú lateral."""
+    query = query.strip().lower()
+    if not query:
+        return []
+    return [(item, parent) for item, parent in flat_menu() if query in item.label.lower()]
+
+
 # Mapa rápido key → label (usado por toolbar y cualquier componente que muestre nombres)
 LABEL_MAP: dict = {item.key: item.label for item in MENU_ITEMS}

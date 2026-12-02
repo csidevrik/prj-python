@@ -6,7 +6,7 @@ from typing import Callable, Optional
 
 from components.icon import icon
 from components.panel import fui_label, icon_button, search_box
-from config.menu_config import MENU_ITEMS, flat_menu
+from config.menu_config import MENU_ITEMS, search_menu
 from config.theme import AppTheme as T
 from logic.folder_stats import get_folder_stats
 from logic.logger import get_logger
@@ -186,12 +186,9 @@ class DriveSidebarComponent:
         popup = ft.PopupMenuButton(
             content=icon("ellipsis", size=16, color=T.ON_SURFACE_VARIANT),
             tooltip="Opciones",
+            # Perfil, Ayuda y Cerrar sesión vuelven cuando tengan una función real
             items=[
-                self._popup_item("person", "Perfil", lambda e: self._on_system_nav("profile")),
                 self._popup_item("gear", "Configuración", lambda e: self._on_system_nav("settings")),
-                self._popup_item("question", "Ayuda", lambda e: self._on_system_nav("help")),
-                ft.PopupMenuItem(),  # separador
-                self._popup_item("sign-out", "Cerrar sesión", self._on_logout, T.ERROR),
             ],
         )
         return ft.Container(
@@ -220,7 +217,7 @@ class DriveSidebarComponent:
             self._nav_column.visible = True
             self._results_list.controls = []
         else:
-            matches = [(item, parent) for item, parent in flat_menu() if query in item.label.lower()]
+            matches = search_menu(query)
             self._results_list.controls = [
                 self._nav_row(item.key, item.icon, item.label, self._on_result_click,
                               subtitle=f"en {parent.label}" if parent else None)
@@ -250,9 +247,6 @@ class DriveSidebarComponent:
         """Navega a secciones del sistema (settings, profile, help)."""
         if self.on_nav_change:
             self.on_nav_change(key)
-
-    def _on_logout(self, e):
-        logger.debug("Cerrar sesión pulsado (sin implementar)")
 
     # ── Misc ──────────────────────────────────────────────────────────────
 

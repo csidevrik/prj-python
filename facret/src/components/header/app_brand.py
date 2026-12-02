@@ -8,6 +8,9 @@ from components.panel import fui_title
 from config.theme import AppTheme as T
 
 
+BRAND_WIDTH = 180   # ancho fijo en escritorio: el header lo usa para ubicar la lista del buscador
+
+
 class AppBrandComponent:
     """Marca de la app: ícono + nombre en letra condensada (estilo "Expediente")."""
 
@@ -27,5 +30,5 @@ class AppBrandComponent:
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             padding=ft.padding.symmetric(horizontal=T.SPACE_S),
-            width=None if self.compact_mode else 180,
+            width=None if self.compact_mode else BRAND_WIDTH,
         )

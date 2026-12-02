@@ -79,6 +79,37 @@ def test_home_shortcuts_navigate_to_menu_pages(monkeypatch):
     assert visited == ["contracts"]
 
 
+def test_search_menu_finds_pages_ignoring_case():
+    from config.menu_config import search_menu
+    assert [item.key for item, _ in search_menu("facs")] == ["my_drive", "gestion_facs"]
+    assert search_menu("   ") == []
+    assert search_menu("no-existe") == []
+
+
+def test_header_search_lists_pages_and_enter_opens_the_first():
+    from components.header.responsive_header import ResponsiveDriveHeader
+    page = FakePage()
+    header = ResponsiveDriveHeader(page)
+    visited = []
+    header.on_navigate = visited.append
+    header.build()
+    search = header.search_component
+    assert search._card in page.overlay and not search._card.visible
+
+    search.show_results("contra")
+    assert search._card.visible and len(search._results.controls) == 1
+    search._on_submit(None)                 # Enter
+    assert visited == ["contracts"]
+    assert not search._card.visible and search.search_field.value == ""
+
+
+def test_header_has_no_fake_badge_nor_unimplemented_tools():
+    from components.header.responsive_header import ResponsiveDriveHeader
+    tools = ResponsiveDriveHeader(FakePage()).tools_config
+    assert [t.icon_name for t in tools] == ["gear", "bell"]
+    assert all(not t.badge_count for t in tools)
+
+
 def test_contracts_page_builds(monkeypatch):
     from pages import contracts_page
     monkeypatch.setattr(contracts_page, "load_servicios_flat", lambda: [])   # sin datos reales
