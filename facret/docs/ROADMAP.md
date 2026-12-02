@@ -7,7 +7,10 @@ Todo lo pendiente y planeado, en un solo lugar. Cuando algo empieza, pasa a `CHA
 ## Distribución (.exe, CI/CD y actualizaciones)
 Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.md).
 - [x] **A:** una sola versión (`src/version.py`, igual a `pyproject.toml`), visible en Configuración y en el log.
-- [ ] **B:** configuración en `%APPDATA%\FACRET` (que actualizar no la borre). Toca `logic/config_manager.py`.
+- [x] **B:** configuración en `%APPDATA%\FACRET`, con guardado seguro y recuperación si se daña.
+- [ ] **B2:** "Acerca de FACRET" como ventana flotante desde el menú "…" del pie (sale de Configuración).
+- [ ] **B3:** Configuración armada desde una lista de opciones (`config/settings_schema.py`, al estilo VS Code), con la sección "Datos" (carpeta de trabajo, Outlook) y la ubicación del archivo solo a la vista.
+- [ ] El log (`logs/facret.log`) también debe salir de la carpeta del programa antes del .exe (paso D).
 - [ ] **C:** CI en GitHub Actions: `pytest` en Windows en cada push.
 - [ ] **D:** el .exe con `flet pack`, probado en otra PC (consultar SmartScreen con TI del trabajo).
 - [ ] **E:** CD: etiqueta `vX.Y.Z` → GitHub compila y publica el .exe en Releases.

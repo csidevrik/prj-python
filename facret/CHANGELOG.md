@@ -7,6 +7,13 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Distribución, paso B: configuración fuera del programa y a prueba de daños** (02/12/2026) — `logic/config_manager.py` (autorizado para este cambio)
+  - Vive en `%APPDATA%\FACRET\facs_config.json`: actualizar o reinstalar FACRET no la borra, y es la misma ruta en todas las PCs. Se edita solo desde Configuración
+  - Primera vez: se copia la configuración anterior (`src/config/facs_config.json`); la original no se borra
+  - Guardado seguro: archivo temporal + cambio de golpe (`os.replace`), con reintentos si otro proceso lo tiene abierto; cada guardado deja la versión anterior en `facs_config.json.bak`
+  - Si el archivo se daña (JSON inválido): se aparta como `facs_config.dañado-AAAAMMDD-HHMMSS.json`, se recupera la copia `.bak` (o los valores por defecto) y al abrir aparece el aviso "Configuración recuperada" con la línea y columna del error. Si Windows no deja leerlo, no se guarda encima. Antes, un JSON dañado hacía que el siguiente guardado reemplazara toda la configuración por los valores por defecto
+  - Los valores que falten se completan con los valores por defecto. Sin el correo personal en los valores por defecto (R9)
+  - Las pruebas usan una carpeta temporal (`FACRET_CONFIG_DIR` en `tests/conftest.py`), nunca `%APPDATA%`: 10 pruebas nuevas en `tests/test_config_manager.py`
 - **Distribución, paso A: una sola versión** (02/12/2026) — `src/version.py` es el único lugar de donde la app lee su versión (`0.1.0`); Configuración → Acerca de la muestra (antes decía "1.0.0" escrito a mano) y el log la anota al arrancar. `tests/test_version.py` exige que `pyproject.toml` diga lo mismo y prueba la comparación número por número (`0.11.0` > `0.1.2`). Plan completo (pasos A a G) en ROADMAP → "Distribución" y en [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md)
 - **Menú lateral con scroll** (02/12/2026) — si el menú crece y no cabe, la lista de opciones (o los resultados de búsqueda) se desplaza; el buscador y el pie quedan fijos. Con 4 opciones se ve igual que antes. Probado con 20 opciones falsas
 - **ROADMAP** (02/12/2026): secciones "Distribución" y más puntos en "Orden del código" (revisión de patrones de diseño)

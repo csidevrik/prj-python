@@ -195,7 +195,7 @@ def main():
 
 ### Paso 3: Actualizar config
 
-Agregar a `src/config/facs_config.json`:
+Agregar a la configuración (`%APPDATA%\FACRET\facs_config.json`, desde la pantalla Configuración):
 
 ```json
 {

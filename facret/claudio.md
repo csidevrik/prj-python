@@ -69,7 +69,7 @@ Una prueba automática (`tests/test_etapa_playwright_solo_lectura.py`) comprueba
 El inicio de sesión y el reCAPTCHA de ETAPA los hace siempre el usuario.
 
 ### R9. Los datos reales y personales no se suben a Git (2026-11-28)
-El repositorio de GitHub es **público**. Quedan fuera de Git: `reportes/` (incluidos los CSV del informe de pago), `facturas.csv`, `src/config/facs_config.json` (hay plantilla `facs_config.example.json`) y `data/informes/`.
+El repositorio de GitHub es **público**. Quedan fuera de Git: `reportes/` (incluidos los CSV del informe de pago), `facturas.csv`, `src/config/facs_config.json` (ubicación anterior; la configuración vive ahora en `%APPDATA%\FACRET`, fuera del repositorio; hay plantilla `facs_config.example.json`) y `data/informes/`.
 
 En otra PC, antes de `git pull`, hay que respaldar esos archivos, porque Git los quita de esa carpeta.
 
@@ -114,7 +114,7 @@ La cumple sola la prueba `tests/test_no_hardcoded_colors.py`: si alguien escribe
 | 2026-10-28 | Clasificador automático de facturas (agua, telecom, revisar) | En uso | [decisiones/2026-10-28_clasificador_facturas.md](docs/decisiones/2026-10-28_clasificador_facturas.md) |
 | 2026-11-11 | Generador del informe técnico previo al pago | En uso | [decisiones/2026-11-11_informe_pago.md](docs/decisiones/2026-11-11_informe_pago.md) |
 | 2026-11-26 | Carga en Pago Empresas: lotes de 10 y mejoras pendientes A a H | En uso | [etapa/cargar_facturas.md](docs/etapa/cargar_facturas.md), secciones 5 y 6 |
-| 2026-12-02 | Distribución: .exe en GitHub Releases, CI/CD y aviso de actualizaciones (pasos A a G) | En curso (A hecho) | [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md) |
+| 2026-12-02 | Distribución: .exe en GitHub Releases, CI/CD y aviso de actualizaciones (pasos A a G) | En curso (A y B hechos) | [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md) |
 
 ---
 

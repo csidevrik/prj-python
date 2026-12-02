@@ -82,7 +82,7 @@ Sin dependencias de Flet.
 
 ```
 logic/
-├── config_manager.py          # lee y guarda config/facs_config.json
+├── config_manager.py          # lee y guarda %APPDATA%\FACRET\facs_config.json: guardado seguro, copia .bak y recuperación si se daña
 ├── logger.py                  # logger único → logs/facret.log (ver docs/desarrollo/logging.md)
 ├── folder_stats.py            # estadísticas de la carpeta de trabajo
 ├── outlook_service.py         # ÚNICO lugar que recorre carpetas de Outlook: cuentas, subcarpetas, rutas
@@ -129,7 +129,7 @@ config/
 ├── theme.py                   # AppTheme (Material Design 3)
 ├── menu_config.py             # menú de navegación (fuente única)
 ├── gradients.json             # gradientes para temas (plan)
-├── facs_config.json           # rutas y carpeta de trabajo (fuera de Git)
+├── facs_config.json           # ubicación ANTERIOR de la configuración: solo se copia la primera vez (fuera de Git)
 ├── facs_config.example.json   # plantilla vacía
 └── etapa_orden.example.json   # plantilla de datos de la orden
 ```

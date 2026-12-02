@@ -150,19 +150,16 @@ python -c "from src.config.theme import AppTheme; print(AppTheme.PRIMARY)"
 
 ## 📝 Archivos de Configuración
 
-### `src/config/facs_config.json`
+### `%APPDATA%\FACRET\facs_config.json`
 
-Almacena preferencias del usuario:
+Preferencias del usuario (carpeta de trabajo, carpeta de Outlook, remitente, paleta, última descarga). Vive **fuera del proyecto**, así que actualizar o reinstalar FACRET no la borra, y la ruta es la misma en todas las PCs.
 
-```json
-{
-  "carpeta_guardar": "D:\\Descargas\\FACRET",
-  "carpeta_trabajo": "D:\\CONTRATOS\\ZTEST",
-  "email_remitente": "noreply@etapa.net.ec",
-  "email_destinatario": "finanzas@empresa.com",
-  "tema": "light"
-}
-```
+- **Se edita solo desde la pantalla Configuración**, no a mano.
+- Cada guardado deja una copia de la versión anterior: `facs_config.json.bak`.
+- Si el archivo se daña (por ejemplo, una coma de más), FACRET lo aparta como `facs_config.dañado-AAAAMMDD-HHMMSS.json`, recupera la copia `.bak` (o los valores por defecto) y lo avisa al abrir. La app siempre arranca.
+- La primera vez se copia la configuración anterior, que vivía en `src/config/facs_config.json`; esa no se borra. La plantilla vacía sigue en `src/config/facs_config.example.json`.
+
+Detalle en `src/logic/config_manager.py`.
 
 ### `src/data/contracts/ETAPA-RE1.json`
 

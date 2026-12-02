@@ -1,7 +1,7 @@
 # Distribución de FACRET: .exe, CI/CD y aviso de actualizaciones
 
 **Fecha:** 2026-12-02
-**Estado:** en curso (paso A hecho; B espera una decisión, ver abajo)
+**Estado:** en curso (pasos A y B hechos)
 
 ## Problema
 Hoy, en cada PC (incluida la del trabajo) hay que clonar el repositorio, tener Python y Poetry y ejecutar `poetry run python src/main.py`. La idea es que una PC desarrolle y las demás solo **instalen y se actualicen**.
@@ -16,7 +16,7 @@ Hoy, en cada PC (incluida la del trabajo) hay que clonar el repositorio, tener P
 | Paso | Qué | Estado |
 |---|---|---|
 | A | Una sola versión: `src/version.py` (la lee la app); `pyproject.toml` debe coincidir (lo vigila `tests/test_version.py`). Configuración la muestra y el log la anota al arrancar | Hecho |
-| B | Configuración fuera del programa, en `%APPDATA%\FACRET`, para que actualizar el .exe no la borre | Por decidir (toca `logic/config_manager.py`) |
+| B | Configuración fuera del programa, en `%APPDATA%\FACRET`, para que actualizar el .exe no la borre. Ruta fija (como VS Code): no se puede mover desde la app, porque la app necesita saber dónde está antes de leerla. Se edita solo desde la pantalla Configuración, que muestra dónde está el archivo pero no ofrece abrirlo. Guardado seguro, copia `.bak` y recuperación automática si se daña | Hecho |
 | C | CI: `.github/workflows/tests.yml` corre `pytest` en Windows en cada push | Pendiente |
 | D | El .exe con `flet pack` (PyInstaller), probado a mano en otra PC | Pendiente |
 | E | CD: al crear la etiqueta `vX.Y.Z`, GitHub compila y publica el .exe en Releases | Pendiente |

@@ -10,7 +10,7 @@ from components.header.responsive_header     import ResponsiveDriveHeader as Res
 from components.icon                         import FONTS
 from config.theme                            import DriveTheme
 from config.menu_config                      import ALL_ITEMS, MENU_ITEMS, LABEL_MAP
-from logic.config_manager                    import load_config
+from logic.config_manager                    import config_problem, load_config
 from logic.logger                            import get_logger
 from version                                 import __version__
 
@@ -158,5 +158,21 @@ def run_drive_gui():
         }
 
         rebuild()
+        _warn_config_problem(page)
 
     ft.app(target=main, assets_dir="assets")
+
+
+def _warn_config_problem(page: ft.Page):
+    """Si al arrancar hubo que recuperar la configuración (archivo dañado), se avisa una vez."""
+    problem = config_problem()
+    if not problem:
+        return
+    dlg = ft.AlertDialog(
+        modal=True,
+        title=ft.Text("Configuración recuperada", size=DriveTheme.TEXT_TITLE, weight=ft.FontWeight.W_600),
+        content=ft.Text(problem, size=DriveTheme.TEXT, selectable=True, width=460),
+        actions=[ft.FilledButton("Entendido", on_click=lambda e: page.close(dlg))],
+        actions_alignment=ft.MainAxisAlignment.END,
+    )
+    page.open(dlg)
