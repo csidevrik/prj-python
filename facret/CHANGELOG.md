@@ -7,6 +7,11 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Barra de título propia del color del tema** (02/12/2026) — se esconde la barra de Windows (`page.window.title_bar_hidden`) y el header es la barra, con los colores de la paleta
+  - Arrastre: `ft.WindowDragArea` alrededor del header le pide a Windows el arrastre nativo; funcionan acomodar la ventana en un borde y el doble clic para maximizar/restaurar. Probado arrastrando con el ratón real
+  - `components/header/window_controls.py`: minimizar, maximizar/restaurar y cerrar (46 px, Codicons `chrome-*`); cerrar se pone rojo de Windows (`AppTheme.WINDOW_CLOSE_HOVER`). El ícono maximizar/restaurar sigue los cambios hechos por fuera (doble clic, Win + flechas, barra de tareas)
+  - La abejita de FACRET reemplaza al ícono de Codicons: `assets/logo.png`, recortada de `favicon.png` sin la palabra (los originales no cambian)
+  - `gui.CUSTOM_TITLE_BAR = False` vuelve a la barra normal de Windows sin tocar nada más
 - **Distribución, paso B3: Configuración armada desde una lista de opciones** (02/12/2026) — al estilo de VS Code
   - `config/settings_schema.py`: la lista de opciones (clave, nombre, tipo, grupo, descripción). Agregar una opción = una línea. Las claves guardadas no cambian (`carpeta_trabajo`, `carpeta_outlook`, `correo_remitente`, `paleta`)
   - `logic/settings.py`: `save_setting()` valida antes de guardar (la carpeta existe, el correo tiene forma de correo, la carpeta de Outlook empieza por la bandeja, la paleta existe). Si el valor no sirve, no se guarda nada y se dice por qué

@@ -113,6 +113,7 @@ class AppTheme:
     ERROR             = "#ba1a1a"
     ON_ERROR          = "#ffffff"
     SUCCESS           = "#1a7a4a"   # verde confirmación (logs de descarga exitosa)
+    WINDOW_CLOSE_HOVER = "#C42B1C"  # rojo de Windows al pasar sobre "cerrar" (barra de título propia); no cambia con la paleta
 
     # ── Backward compat ───────────────────────────────────────────────────
     # Alias para código existente — en código NUEVO usa los nombres semánticos.

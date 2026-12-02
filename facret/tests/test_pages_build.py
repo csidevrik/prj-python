@@ -135,6 +135,55 @@ def test_header_search_lists_pages_and_enter_opens_the_first():
     assert not search._card.visible and search.search_field.value == ""
 
 
+class FakeWindow:
+    def __init__(self):
+        self.maximized = False
+        self.minimized = False
+        self.on_event = None
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+def _window_event(kind):
+    from flet.core.page import WindowEventType
+    return type("E", (), {"type": WindowEventType(kind)})()
+
+
+def test_custom_title_bar_drags_the_window_and_has_window_buttons():
+    from components.header.responsive_header import ResponsiveDriveHeader
+    from components.icon import CODICONS
+    page = FakePage()
+    page.window = FakeWindow()
+    header = ResponsiveDriveHeader(page, window_controls=True)
+    assert isinstance(header.build(), ft.WindowDragArea)       # arrastrar = mover la ventana
+    controls = header.window_controls
+    assert page.window.on_event == controls._on_window_event
+
+    controls._toggle_maximize(None)
+    assert page.window.maximized is True
+    controls._on_window_event(_window_event("maximize"))       # Windows confirma
+    assert controls._max_glyph.value == chr(CODICONS["chrome-restore"])
+    controls._on_window_event(_window_event("unmaximize"))     # p. ej. doble clic en la barra
+    assert controls._max_glyph.value == chr(CODICONS["chrome-maximize"]) and not page.window.maximized
+
+    controls._minimize(None)
+    assert page.window.minimized is True
+    controls._on_window_event(_window_event("restore"))
+    assert page.window.minimized is False                       # el próximo "minimizar" vuelve a funcionar
+
+    controls._close(None)
+    assert page.window.closed
+
+
+def test_header_without_custom_title_bar_is_a_plain_bar():
+    from components.header.responsive_header import ResponsiveDriveHeader
+    header = ResponsiveDriveHeader(FakePage())
+    assert header.window_controls is None
+    assert isinstance(header.build(), ft.Container)
+
+
 def test_header_has_no_fake_badge_nor_unimplemented_tools():
     from components.header.responsive_header import ResponsiveDriveHeader
     tools = ResponsiveDriveHeader(FakePage()).tools_config

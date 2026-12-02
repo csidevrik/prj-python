@@ -16,6 +16,11 @@ from version                                 import __version__
 
 logger = get_logger(__name__)
 
+# Barra de título propia: la de Windows se esconde y el header de FACRET hace de barra
+# (arrastrar, doble clic para maximizar, minimizar/maximizar/cerrar), con los colores del tema.
+# En False vuelve la barra normal de Windows sin tocar nada más.
+CUSTOM_TITLE_BAR = True
+
 
 def _load_page(page_class_path: str, flet_page: ft.Page) -> ft.Control:
     """
@@ -64,6 +69,7 @@ def run_drive_gui():
         page.window.icon = "../assets/favicon.ico"
         page.window.width = 1200
         page.window.height = 800
+        page.window.title_bar_hidden = CUSTOM_TITLE_BAR
         page.padding = 0
         page.spacing = 0
         page.theme_mode = ft.ThemeMode.LIGHT
@@ -92,7 +98,7 @@ def run_drive_gui():
             """Reconstruye todos los componentes con los colores actuales de AppTheme.
             Se llama al iniciar y cada vez que el usuario cambia el tema."""
             page.overlay.clear()   # limpia FilePickers de páginas dinámicas
-            header  = ResponsiveHeaderComponent(page)
+            header  = ResponsiveHeaderComponent(page, window_controls=CUSTOM_TITLE_BAR)
             # Pasar carpeta_trabajo al sidebar para mostrar estadísticas
             config = load_config()
             carpeta_trabajo = config.get("carpeta_trabajo", "")

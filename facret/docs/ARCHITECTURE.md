@@ -54,7 +54,7 @@ def _load_page(page_class_path, flet_page):
 
 ```
 components/
-├── header/                    # responsive_header + app_brand, search, tools, user_session
+├── header/                    # responsive_header (también es la barra de título: ft.WindowDragArea) + app_brand (abejita assets/logo.png), search, tools, window_controls (minimizar/maximizar/cerrar), user_session
 ├── sidebar.py                 # navegación + almacenamiento de la carpeta de trabajo
 ├── toolbar.py                 # hamburguesa + breadcrumb
 ├── working_folder_panel.py    # panel con la carpeta de trabajo

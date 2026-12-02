@@ -37,7 +37,7 @@ Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.m
 - [x] Página principal con datos reales; buscador del header que busca páginas (02/12/2026).
 - [x] Botones sin función ocultos: ayuda, perfil, cerrar sesión; campana sin número falso (02/12/2026). Implementarlos cuando haga falta.
 - [x] Menú lateral con scroll cuando crece (02/12/2026).
-- [ ] Barra de título propia del color del tema (estilo Logitech/VS Code): esconder la de Windows (`page.window.title_bar_hidden`), arrastrar desde el header (`ft.WindowDragArea`) y botones minimizar/maximizar/cerrar con Codicons (`chrome-*`), colores de `theme.py`. Se pierde el menú de acomodo de Windows 11 al pasar sobre maximizar. Después de B2 y B3.
+- [x] Barra de título propia del color del tema (02/12/2026) (estilo Logitech/VS Code): esconder la de Windows (`page.window.title_bar_hidden`), arrastrar desde el header (`ft.WindowDragArea`) y botones minimizar/maximizar/cerrar con Codicons (`chrome-*`), colores de `theme.py`. Se pierde el menú de acomodo de Windows 11 al pasar sobre maximizar. Después de B2 y B3.
 - [ ] Vista "Proceso del mes" y nombres de menú más claros.
 - [ ] Sacar el nombre y el correo escritos en `components/sidebar.py`.
 - [ ] Temas con gradientes (`config/gradients.json`).

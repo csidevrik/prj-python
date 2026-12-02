@@ -30,6 +30,10 @@ CODICONS = {
     "bell":           0xEAA2,
     "calendar":       0xEAB0,
     "check":          0xEAB2,
+    "chrome-close":    0xEAB8,   # botones de la ventana (barra de título propia)
+    "chrome-maximize": 0xEAB9,
+    "chrome-minimize": 0xEABA,
+    "chrome-restore":  0xEABB,
     "chevron-down":   0xEAB4,
     "chevron-right":  0xEAB6,
     "clear-all":      0xEABF,

@@ -9,6 +9,7 @@ from components.panel import icon_button
 from config.theme import AppTheme as T
 from logic.logger import get_logger
 from .tools_component import ToolsComponent, ToolButton
+from .window_controls import WindowControls
 
 logger = get_logger(__name__)
 
@@ -24,8 +25,11 @@ class ResponsiveDriveHeader:
     función real; `components/header/user_session.py` queda listo para volver a usarse.
     """
 
-    def __init__(self, page: ft.Page):
+    def __init__(self, page: ft.Page, window_controls: bool = False):
+        """`window_controls=True`: este header ES la barra de título (la de Windows está
+        escondida): se arrastra la ventana desde aquí y lleva minimizar/maximizar/cerrar."""
         self.page = page
+        self.window_controls = WindowControls(page, HEADER_HEIGHT) if window_controls else None
         self.mobile_breakpoint = 768
         self.is_mobile = self._check_if_mobile()
         # Callback de navegación — se asigna desde gui.py después de construir el layout
@@ -54,22 +58,32 @@ class ResponsiveDriveHeader:
 
     def build(self):
         leading = [icon_button("menu", "Menú", None)] if self.is_mobile else []
-        return ft.Container(
+        trailing = ([ft.Container(width=T.SPACE_M), self.window_controls.build()]
+                    if self.window_controls else [])
+        bar = ft.Container(
             content=ft.Row(
                 [
                     *leading,
                     self.app_brand.build(),
                     self.search_component.build(),
                     self.tools_component.build(),
+                    *trailing,
                 ],
                 spacing=0,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
             height=HEADER_HEIGHT,
-            padding=ft.padding.symmetric(horizontal=T.SPACE_L),
+            # Con botones de ventana, van pegados al borde derecho como en Windows
+            padding=ft.padding.only(left=T.SPACE_L, right=0 if self.window_controls else T.SPACE_L),
             bgcolor=T.SURFACE,
             border=ft.border.only(bottom=ft.BorderSide(1, T.OUTLINE)),
         )
+        if not self.window_controls:
+            return bar
+        # Arrastrar desde cualquier parte libre del header mueve la ventana (arrastre nativo de
+        # Windows: también acomodarla en un borde); doble clic maximiza o restaura.
+        # Los botones y el buscador siguen respondiendo a sus clics.
+        return ft.WindowDragArea(content=bar, maximizable=True)
 
     def _on_page_resize(self, e):
         old_mobile_state = self.is_mobile
