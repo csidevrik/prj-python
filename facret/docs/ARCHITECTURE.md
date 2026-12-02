@@ -39,6 +39,7 @@ scripts/ → logic/ → models/
 ### Nivel 1: Orquestación (`main.py`, `gui.py`)
 - `main.py`: activa el registro de errores no atrapados, escribe el arranque en el log y abre la ventana.
 - `gui.py`: arma la ventana y hace de router dinámico.
+- `version.py`: la versión de la app (`__version__`), único lugar de donde se lee; `pyproject.toml` debe coincidir (lo vigila `tests/test_version.py`).
 
 ```python
 def _load_page(page_class_path, flet_page):

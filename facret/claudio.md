@@ -114,6 +114,7 @@ La cumple sola la prueba `tests/test_no_hardcoded_colors.py`: si alguien escribe
 | 2026-10-28 | Clasificador automático de facturas (agua, telecom, revisar) | En uso | [decisiones/2026-10-28_clasificador_facturas.md](docs/decisiones/2026-10-28_clasificador_facturas.md) |
 | 2026-11-11 | Generador del informe técnico previo al pago | En uso | [decisiones/2026-11-11_informe_pago.md](docs/decisiones/2026-11-11_informe_pago.md) |
 | 2026-11-26 | Carga en Pago Empresas: lotes de 10 y mejoras pendientes A a H | En uso | [etapa/cargar_facturas.md](docs/etapa/cargar_facturas.md), secciones 5 y 6 |
+| 2026-12-02 | Distribución: .exe en GitHub Releases, CI/CD y aviso de actualizaciones (pasos A a G) | En curso (A hecho) | [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md) |
 
 ---
 

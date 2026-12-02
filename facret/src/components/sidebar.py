@@ -61,9 +61,10 @@ class DriveSidebarComponent:
                         content=ft.Row([self._search_box]),
                         padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_M),
                     ),
-                    self._results_card,
-                    self._nav_column,
-                    ft.Container(expand=True),          # empuja el pie al fondo
+                    # Opciones (o resultados de búsqueda): ocupan el espacio libre y se
+                    # desplazan si el menú crece y no cabe; buscador y pie quedan fijos
+                    ft.Column([self._results_card, self._nav_column],
+                              spacing=0, expand=True, scroll=ft.ScrollMode.AUTO),
                     ft.Divider(height=1, color=T.OUTLINE),
                     self._storage_container,
                     ft.Divider(height=1, color=T.OUTLINE),

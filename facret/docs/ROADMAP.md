@@ -2,7 +2,17 @@
 
 Todo lo pendiente y planeado, en un solo lugar. Cuando algo empieza, pasa a `CHANGELOG.md` → "En Progreso" (regla R2 de `claudio.md`).
 
-**Última actualización:** 1 de diciembre de 2026
+**Última actualización:** 2 de diciembre de 2026
+
+## Distribución (.exe, CI/CD y actualizaciones)
+Detalle y razones en [decisión 2026-12-02](decisiones/2026-12-02_distribucion.md).
+- [x] **A:** una sola versión (`src/version.py`, igual a `pyproject.toml`), visible en Configuración y en el log.
+- [ ] **B:** configuración en `%APPDATA%\FACRET` (que actualizar no la borre). Toca `logic/config_manager.py`.
+- [ ] **C:** CI en GitHub Actions: `pytest` en Windows en cada push.
+- [ ] **D:** el .exe con `flet pack`, probado en otra PC (consultar SmartScreen con TI del trabajo).
+- [ ] **E:** CD: etiqueta `vX.Y.Z` → GitHub compila y publica el .exe en Releases.
+- [ ] **F:** la app avisa cuando hay una versión nueva.
+- [ ] **G:** la app se actualiza sola.
 
 ## Próximo mes (carga en Pago Empresas)
 - [ ] **H:** leer la grilla de búsqueda en una sola lectura (`pagina.evaluate`). Fue el fallo del 26-nov.
@@ -21,8 +31,9 @@ Todo lo pendiente y planeado, en un solo lugar. Cuando algo empieza, pasa a `CHA
 
 ## Interfaz Flet
 - [ ] Panel "Cargar facturas" dentro de la app.
-- [ ] Página principal con datos reales y un solo buscador.
-- [ ] Botones sin función: implementarlos u ocultarlos (ayuda, perfil, cerrar sesión).
+- [x] Página principal con datos reales; buscador del header que busca páginas (02/12/2026).
+- [x] Botones sin función ocultos: ayuda, perfil, cerrar sesión; campana sin número falso (02/12/2026). Implementarlos cuando haga falta.
+- [x] Menú lateral con scroll cuando crece (02/12/2026).
 - [ ] Vista "Proceso del mes" y nombres de menú más claros.
 - [ ] Sacar el nombre y el correo escritos en `components/sidebar.py`.
 - [ ] Temas con gradientes (`config/gradients.json`).
@@ -40,7 +51,12 @@ Todo lo pendiente y planeado, en un solo lugar. Cuando algo empieza, pasa a `CHA
 
 ## Orden del código (opcional)
 - [ ] Subcarpetas en `logic/` (por ejemplo `etapa/`, `facturas/`).
-- [ ] Renombrar las clases "Drive" heredadas de la plantilla.
+- [ ] Renombrar las clases "Drive" heredadas de la plantilla (`DriveTheme`, `DriveSidebarComponent`…).
+- [ ] Opción B de R12: módulos de ETAPA con nombres en inglés.
+- [ ] Sacar la conexión COM (`pythoncom.CoInitialize`) de `pages/facs_downloader_page.py` a `logic/outlook_service.py`: la página no debería hablar con Outlook.
+- [ ] Unir `components/helpers.py` con `components/panel.py` (de `helpers.py` solo se usa `build_stat_chip`).
+- [ ] Documentar el estado global: `AppTheme` (atributos que cambian con la paleta) y `page.data` (callbacks compartidos).
+- [ ] Tamaños y fuentes por nombre en el código viejo (`T.TEXT`, `T.SPACE_M`), y luego extender la prueba de R14.
 
 ## Por decidir
 - [ ] ¿Volver privado el repositorio de GitHub?

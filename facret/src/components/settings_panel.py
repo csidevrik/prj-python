@@ -18,6 +18,7 @@ from components.panel import (group_separator, key_value_row, page_header, panel
 from config.theme import DEFAULT_PALETTE, PALETTES, AppTheme as T
 from logic.config_manager import load_config, save_config
 from logic.logger import get_logger
+from version import __version__
 
 logger = get_logger(__name__)
 
@@ -124,7 +125,7 @@ class SettingsPanel:
 
     def _build_about_section(self):
         rows = [
-            key_value_row("Versión", "1.0.0", numeric=True, label_width=140),
+            key_value_row("Versión", __version__, numeric=True, label_width=140),
             key_value_row("Motor UI", "Flet (Flutter)", label_width=140),
             key_value_row("Fuente de facturas", "Outlook local (COM)", label_width=140),
             key_value_row("Paleta activa", T.ACTIVE_PALETTE, label_width=140),

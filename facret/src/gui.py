@@ -12,6 +12,7 @@ from config.theme                            import DriveTheme
 from config.menu_config                      import ALL_ITEMS, MENU_ITEMS, LABEL_MAP
 from logic.config_manager                    import load_config
 from logic.logger                            import get_logger
+from version                                 import __version__
 
 logger = get_logger(__name__)
 
@@ -58,6 +59,7 @@ def _placeholder_page(key: str) -> ft.Control:
 
 def run_drive_gui():
     def main(page: ft.Page):
+        logger.info("FACRET %s iniciando", __version__)
         page.title = "FACRET"
         page.window.icon = "../assets/favicon.ico"
         page.window.width = 1200

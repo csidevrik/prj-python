@@ -79,6 +79,20 @@ def test_home_shortcuts_navigate_to_menu_pages(monkeypatch):
     assert visited == ["contracts"]
 
 
+def test_sidebar_menu_scrolls_when_it_grows(monkeypatch, tmp_path):
+    """Con muchas opciones, la lista del menú se desplaza en vez de quedar escondida bajo el pie."""
+    from components import sidebar as sidebar_module
+    from config.menu_config import MenuItem
+    many = [MenuItem(key=f"p{n}", label=f"Página {n}", icon="file") for n in range(20)]
+    monkeypatch.setattr(sidebar_module, "MENU_ITEMS", many)
+    side = sidebar_module.DriveSidebarComponent(FakePage(), carpeta_trabajo=str(tmp_path))
+    side.build()
+    menu_area = next(c for c in side._container.content.controls
+                     if isinstance(c, ft.Column) and side._nav_column in c.controls)
+    assert menu_area.scroll == ft.ScrollMode.AUTO and menu_area.expand
+    assert len(side._nav_column.controls) == 20
+
+
 def test_search_menu_finds_pages_ignoring_case():
     from config.menu_config import search_menu
     assert [item.key for item, _ in search_menu("facs")] == ["my_drive", "gestion_facs"]

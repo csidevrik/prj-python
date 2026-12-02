@@ -7,6 +7,9 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Distribución, paso A: una sola versión** (02/12/2026) — `src/version.py` es el único lugar de donde la app lee su versión (`0.1.0`); Configuración → Acerca de la muestra (antes decía "1.0.0" escrito a mano) y el log la anota al arrancar. `tests/test_version.py` exige que `pyproject.toml` diga lo mismo y prueba la comparación número por número (`0.11.0` > `0.1.2`). Plan completo (pasos A a G) en ROADMAP → "Distribución" y en [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md)
+- **Menú lateral con scroll** (02/12/2026) — si el menú crece y no cabe, la lista de opciones (o los resultados de búsqueda) se desplaza; el buscador y el pie quedan fijos. Con 4 opciones se ve igual que antes. Probado con 20 opciones falsas
+- **ROADMAP** (02/12/2026): secciones "Distribución" y más puntos en "Orden del código" (revisión de patrones de diseño)
 - **Estilo "Expediente" en toda la app** (02/12/2026) — en 4 pasos, el estilo vive en `config/theme.py` y los componentes lo heredan
   - Paso 1, tema global: letra Barlow Medium para todo el texto, Barlow Condensed para títulos y Consolas para números (`FUENTE_TEXTO`, `FUENTE_TITULOS`, `FUENTE_NUMEROS`); las fuentes se registran desde `AppTheme.FUENTES`. Estilo por defecto de Flet para botones (esquinas de 4), diálogos (velo crema), tooltips, divisores y barras de desplazamiento
   - Paletas (02/12/2026): las paletas pasan a `config/theme.py` (`PALETTES`), con "FACRET" (el turquesa de siempre) primera y predeterminada. `AppTheme.apply_palette()` cambia todos los colores, también fondos, bordes y alias legacy. La elegida se guarda en la configuración (`paleta`) y se aplica al arrancar. Configuración marca la activa con la barra tomate y tiene "Restablecer predeterminada"
