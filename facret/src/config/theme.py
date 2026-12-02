@@ -137,6 +137,7 @@ class AppTheme:
     TEXT        = 13    # texto normal
     TEXT_SMALL  = 11    # títulos de grupo, notas
     TEXT_TITLE = 15    # título de página
+    TEXT_FIGURE = 22   # cifra destacada (tarjetas de la página principal)
 
     # ── Estilo "Expediente" ──────────────────────────────────────────────
     # Rasgos de interfaces de ficción (FUI), con moderación para que la app

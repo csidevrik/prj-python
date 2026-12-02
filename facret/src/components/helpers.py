@@ -37,8 +37,8 @@ def build_stat_chip(label: str, value: str, icon: str | None = None) -> ft.Conta
         ),
         bgcolor=T.SURFACE,
         border=ft.border.all(1, T.OUTLINE),
-        border_radius=6,
-        padding=ft.padding.symmetric(horizontal=10, vertical=6),
+        border_radius=T.RADIUS,
+        padding=ft.padding.symmetric(horizontal=T.SPACE_S, vertical=T.SPACE_XS),
     )
 
 

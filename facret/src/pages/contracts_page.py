@@ -1,9 +1,15 @@
+# =============================
+# pages/contracts_page.py
+# =============================
 import flet as ft
 from config.theme import AppTheme as T
+from components.icon import icon
+from components.helpers import build_stat_chip
+from components.panel import (fui_label, group_separator, icon_button, key_value_row, page_header,
+                              panel_title, search_box, single_column_page, text_button)
 from logic.contracts_loader import load_servicios_flat
 from logic.contracts_writer import update_servicio, add_evento
 from models.models import EnlaceInternet, EnlaceDatos
-from components.helpers import build_stat_chip
 
 
 # ── Helpers específicos de contracts ────────────────────────────────────────────
@@ -44,6 +50,35 @@ def _matches(s, q: str) -> bool:
     )
 
 
+def _input_style() -> dict:
+    """Estilo común de los campos del diálogo de edición."""
+    return {
+        "border_color": T.OUTLINE,
+        "focused_border_color": T.PRIMARY,
+        "label_style": ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=T.TEXT_SMALL),
+        "text_size": T.TEXT,
+    }
+
+
+def _cell(value: str, numeric: bool = False, color: str | None = None, bold: bool = False) -> ft.DataCell:
+    """Celda de la tabla: códigos, montos y fechas en letra de ancho fijo."""
+    return ft.DataCell(ft.Text(
+        value, size=T.TEXT_SMALL if numeric else T.TEXT, color=color or T.ON_SURFACE,
+        font_family=T.FONT_NUMBERS if numeric else None,
+        weight=ft.FontWeight.W_600 if bold else None,
+    ))
+
+
+# Columnas de la tabla: (título, numérica)
+_COLUMNS = [
+    ("#", True), ("Estado", False), ("Grupo", False), ("SDWAN", False), ("COD_SERV", False),
+    ("Bandwidth", False), ("Agencia / Enlace", False), ("$/mes", True), ("Op.", False),
+    ("Vigencia", True), ("Inicio", False), ("Fin", False),
+]
+
+_DETAIL_WIDTH = 320
+
+
 # ── Page ───────────────────────────────────────────────────────────────────────
 
 class ContractsPage:
@@ -54,31 +89,12 @@ class ContractsPage:
         self._search_query = ""
 
         # ── controles que se actualizan en lugar de reconstruirse ──────────
-        self._search_tf = ft.TextField(
-            hint_text="Buscar por agencia, código, grupo, estado...",
-            prefix_icon=ft.Icons.SEARCH,
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            text_size=13,
-            height=42,
-            expand=True,
-            on_change=self._on_search,
-            content_padding=ft.padding.symmetric(horizontal=12, vertical=8),
-        )
-        self._edit_btn = ft.IconButton(
-            icon=ft.Icons.EDIT_OUTLINED,
-            icon_color=T.PRIMARY,
-            tooltip="Editar servicio",
-            disabled=True,
-            on_click=self._on_edit,
-        )
-        self._del_btn = ft.IconButton(
-            icon=ft.Icons.DELETE_OUTLINE,
-            icon_color=T.ERROR,
-            tooltip="Eliminar servicio",
-            disabled=True,
-            on_click=self._on_delete,
-        )
+        self._search, _ = search_box("Buscar por agencia, código, grupo, estado…", self._on_search)
+        self._edit_btn = icon_button("edit", "Editar servicio", self._on_edit)
+        self._del_btn = icon_button("trash", "Eliminar servicio", self._on_delete)
+        self._set_selection_buttons(False, update=False)
+        self._total_text = ft.Text("", size=T.TEXT_TITLE, weight=ft.FontWeight.W_600,
+                                   color=T.PRIMARY, font_family=T.FONT_NUMBERS)
 
         # refs para actualizar partes de la UI sin reconstruir todo
         self._table_ref  = ft.Ref[ft.DataTable]()
@@ -87,77 +103,27 @@ class ContractsPage:
     # ── Build ──────────────────────────────────────────────────────────────
 
     def build(self) -> ft.Control:
-        return ft.Container(
-            content=ft.Column(
-                [
-                    self._build_header(),
-                    ft.Divider(height=1, color=T.OUTLINE),
-                    ft.Container(
-                        content=ft.Column(
-                            [
-                                self._build_toolbar(),
-                                ft.Container(height=12),
-                                ft.Row(
-                                    [
-                                        # tabla: siempre visible, se expande
-                                        ft.Container(
-                                            content=self._build_table_card(),
-                                            expand=True,
-                                        ),
-                                        # detalle: a la derecha, aparece al seleccionar
-                                        self._build_detail_panel(),
-                                    ],
-                                    spacing=16,
-                                    expand=True,
-                                    vertical_alignment=ft.CrossAxisAlignment.START,
-                                ),
-                            ],
-                            spacing=0,
-                            expand=True,
-                            scroll=ft.ScrollMode.AUTO,
-                        ),
-                        expand=True,
-                        padding=ft.padding.symmetric(horizontal=28, vertical=20),
-                    ),
-                ],
-                spacing=0,
-                expand=True,
-            ),
-            expand=True,
-            bgcolor=T.SURFACE_VARIANT,
-        )
-
-    # ── Header ─────────────────────────────────────────────────────────────
-
-    def _build_header(self):
         total = sum(s.valor_mensual for s in self._servicios)
-        return ft.Container(
-            content=ft.Row(
+        return single_column_page(
+            page_header("law", "Contratos ETAPA",
+                        f"{len(self._servicios)} servicios  ·  total mensual ${total:,.2f}"),
+            ft.Column(
                 [
-                    ft.Container(
-                        content=ft.Icon(ft.Icons.RECEIPT_LONG_OUTLINED, size=24, color=T.PRIMARY),
-                        bgcolor=ft.Colors.with_opacity(0.1, T.PRIMARY),
-                        border_radius=10,
-                        padding=10,
-                    ),
-                    ft.Column(
+                    self._build_toolbar(),
+                    ft.Row(
                         [
-                            ft.Text("Contratos ETAPA", size=18,
-                                    weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                            ft.Text(
-                                f"Servicios: {len(self._servicios)}  ·  "
-                                f"Total mensual: ${total:,.2f}",
-                                size=12, color=T.ON_SURFACE_VARIANT,
-                            ),
+                            # tabla: siempre visible, se expande
+                            ft.Container(content=self._build_table_card(), expand=True),
+                            # detalle: a la derecha, aparece al seleccionar
+                            self._build_detail_panel(),
                         ],
-                        spacing=2,
-                        tight=True,
+                        spacing=T.SPACE_M,
+                        vertical_alignment=ft.CrossAxisAlignment.START,
                     ),
                 ],
-                spacing=14,
+                spacing=T.SPACE_M,
+                tight=True,
             ),
-            padding=ft.padding.symmetric(horizontal=24, vertical=16),
-            bgcolor=T.SURFACE,
         )
 
     # ── Toolbar (search + CRUD) ────────────────────────────────────────────
@@ -166,167 +132,107 @@ class ContractsPage:
         return ft.Container(
             content=ft.Row(
                 [
-                    self._search_tf,
-                    ft.Container(width=8),
-                    # ── botones CRUD ───────────────────────────
-                    ft.ElevatedButton(
-                        content=ft.Row(
-                            [
-                                ft.Icon(ft.Icons.ADD, size=16, color=T.ON_PRIMARY),
-                                ft.Text("Agregar", size=13, color=T.ON_PRIMARY),
-                            ],
-                            spacing=4,
-                            tight=True,
-                        ),
-                        style=ft.ButtonStyle(
-                            bgcolor=T.PRIMARY,
-                            shape=ft.RoundedRectangleBorder(radius=8),
-                            padding=ft.padding.symmetric(horizontal=14, vertical=10),
-                        ),
-                        on_click=self._on_add,
-                    ),
-                    ft.Container(
-                        content=ft.Row(
-                            [self._edit_btn, self._del_btn],
-                            spacing=0,
-                        ),
-                        bgcolor=T.SURFACE,
-                        border_radius=8,
-                        border=ft.border.all(1, T.OUTLINE),
-                        padding=ft.padding.symmetric(horizontal=4),
-                    ),
+                    self._search,
+                    text_button("add", "Agregar", self._on_add),
+                    self._edit_btn,
+                    self._del_btn,
                 ],
-                spacing=8,
+                spacing=T.SPACE_S,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            **T.get_card_style(),
-            padding=ft.padding.symmetric(horizontal=16, vertical=10),
+            **T.get_panel_style(),
+            padding=ft.padding.symmetric(horizontal=T.SPACE_S, vertical=T.SPACE_XS),
         )
+
+    def _set_selection_buttons(self, enabled: bool, update: bool = True):
+        """Editar y Eliminar solo responden con un servicio elegido; apagados se ven tenues."""
+        for btn in (self._edit_btn, self._del_btn):
+            btn.disabled = not enabled
+            btn.opacity = 1 if enabled else 0.35
+            if update:
+                btn.update()
 
     # ── Tabla ──────────────────────────────────────────────────────────────
 
     def _build_table_card(self):
-        cols = [
-            ft.DataColumn(ft.Text("#",          size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Estado",     size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Grupo",      size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("SDWAN",      size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("COD_SERV",   size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Bandwidth",  size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Agencia / Enlace", size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("$/mes",      size=12, weight=ft.FontWeight.W_600), numeric=True),
-            ft.DataColumn(ft.Text("Op.",        size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Vigencia",   size=12, weight=ft.FontWeight.W_600), numeric=True),
-            ft.DataColumn(ft.Text("Inicio",     size=12, weight=ft.FontWeight.W_600)),
-            ft.DataColumn(ft.Text("Fin",        size=12, weight=ft.FontWeight.W_600)),
-        ]
-
         table = ft.DataTable(
             ref=self._table_ref,
-            columns=cols,
+            columns=[
+                ft.DataColumn(ft.Text(title, size=T.TEXT_SMALL, weight=ft.FontWeight.W_600,
+                                      color=T.ON_SURFACE_VARIANT), numeric=numeric)
+                for title, numeric in _COLUMNS
+            ],
             rows=self._build_rows(),
-            border=ft.border.all(1, T.OUTLINE),
-            border_radius=8,
-            heading_row_color=ft.Colors.with_opacity(0.04, T.PRIMARY),
-            heading_row_height=40,
-            data_row_min_height=36,
-            data_row_max_height=40,
-            divider_thickness=0.5,
-            column_spacing=16,
+            heading_row_color=T.SOFT_BACKGROUND,
+            heading_row_height=32,
+            data_row_min_height=T.ROW_HEIGHT,
+            data_row_max_height=T.ROW_HEIGHT + T.SPACE_S,
+            horizontal_lines=ft.BorderSide(1, T.OUTLINE_VARIANT),
+            column_spacing=T.SPACE_L,
         )
-
-        total_visible = sum(
-            s.valor_mensual for s in self._servicios
-            if not self._search_query or _matches(s, self._search_query)
-        )
+        self._refresh_total(update=False)
 
         return ft.Container(
             content=ft.Column(
                 [
+                    ft.Row([table], scroll=ft.ScrollMode.AUTO),
                     ft.Container(
                         content=ft.Row(
-                            [table],
-                            scroll=ft.ScrollMode.AUTO,
+                            [ft.Container(expand=True), fui_label("Total mensual"), self._total_text],
+                            spacing=T.SPACE_L,
+                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         ),
-                    ),
-                    ft.Container(
-                        content=ft.Row(
-                            [
-                                ft.Container(expand=True),
-                                ft.Text("TOTAL MENSUAL", size=12,
-                                        weight=ft.FontWeight.W_600,
-                                        color=T.ON_SURFACE_VARIANT),
-                                ft.Container(width=16),
-                                ft.Text(f"${total_visible:,.2f}", size=14,
-                                        weight=ft.FontWeight.W_700, color=T.PRIMARY),
-                            ],
-                        ),
-                        padding=ft.padding.symmetric(horizontal=16, vertical=10),
-                        bgcolor=ft.Colors.with_opacity(0.04, T.PRIMARY),
-                        border_radius=ft.border_radius.only(
-                            bottom_left=8, bottom_right=8),
+                        padding=ft.padding.symmetric(horizontal=T.SPACE_L, vertical=T.SPACE_S),
+                        bgcolor=T.SOFT_BACKGROUND,
+                        border=ft.border.only(top=ft.BorderSide(1, T.OUTLINE)),
                     ),
                 ],
                 spacing=0,
             ),
-            **T.get_card_style(),
-            padding=0,
+            **T.get_panel_style(),
+            clip_behavior=ft.ClipBehavior.HARD_EDGE,
         )
+
+    def _filtered(self) -> list:
+        return [s for s in self._servicios if not self._search_query or _matches(s, self._search_query)]
+
+    def _refresh_total(self, update: bool = True):
+        """Total mensual de los servicios visibles (cambia con la búsqueda)."""
+        self._total_text.value = f"${sum(s.valor_mensual for s in self._filtered()):,.2f}"
+        if update:
+            self._total_text.update()
 
     def _build_rows(self) -> list[ft.DataRow]:
         rows = []
-        filtered = [
-            s for s in self._servicios
-            if not self._search_query or _matches(s, self._search_query)
-        ]
-        for i, s in enumerate(filtered, 1):
+        for i, s in enumerate(self._filtered(), 1):
             is_sel = self._selected is s
+            estado = _estado_color(s.estado)
             rows.append(
                 ft.DataRow(
                     cells=[
-                        ft.DataCell(ft.Text(str(i), size=12,
-                                            color=T.ON_SURFACE_VARIANT)),
+                        _cell(str(i), numeric=True, color=T.ON_SURFACE_VARIANT),
                         ft.DataCell(ft.Container(
-                            content=ft.Text(
-                                s.estado, size=11,
-                                color=_estado_color(s.estado),
-                                weight=ft.FontWeight.W_600,
-                            ),
-                            bgcolor=ft.Colors.with_opacity(
-                                0.08, _estado_color(s.estado)),
-                            border_radius=4,
-                            padding=ft.padding.symmetric(
-                                horizontal=6, vertical=2),
+                            content=ft.Text(s.estado, size=T.TEXT_SMALL, color=estado,
+                                            weight=ft.FontWeight.W_600),
+                            bgcolor=ft.Colors.with_opacity(0.08, estado),
+                            border_radius=T.RADIUS,
+                            padding=ft.padding.symmetric(horizontal=T.SPACE_XS + 2, vertical=2),
                         )),
-                        ft.DataCell(ft.Text(s.grupo, size=12)),
-                        ft.DataCell(ft.Text(
-                            "SI" if s.sdwan else "NO", size=12,
-                            color=T.PRIMARY if s.sdwan else T.ON_SURFACE_VARIANT,
-                        )),
-                        ft.DataCell(ft.Text(
-                            s.cod_serv, size=12,
-                            weight=ft.FontWeight.W_600, color=T.PRIMARY,
-                        )),
-                        ft.DataCell(ft.Text(s.bandwidth, size=12)),
-                        ft.DataCell(ft.Text(_display_agencia(s), size=12)),
-                        ft.DataCell(ft.Text(
-                            f"{s.valor_mensual:,.2f}", size=12)),
-                        ft.DataCell(ft.Text(
-                            s.estado_operativo, size=12,
-                            color=_op_color(s.estado_operativo),
-                            weight=ft.FontWeight.W_600,
-                        )),
-                        ft.DataCell(ft.Text(str(s.vigencia_meses), size=12)),
-                        ft.DataCell(ft.Text(
-                            s.fecha_inicio, size=11,
-                            color=T.ON_SURFACE_VARIANT)),
-                        ft.DataCell(ft.Text(
-                            s.fecha_fin, size=11,
-                            color=T.ON_SURFACE_VARIANT)),
+                        _cell(s.grupo),
+                        _cell("SI" if s.sdwan else "NO",
+                              color=T.PRIMARY if s.sdwan else T.ON_SURFACE_VARIANT),
+                        _cell(s.cod_serv, numeric=True, color=T.PRIMARY, bold=True),
+                        _cell(s.bandwidth),
+                        _cell(_display_agencia(s)),
+                        _cell(f"{s.valor_mensual:,.2f}", numeric=True),
+                        _cell(s.estado_operativo, color=_op_color(s.estado_operativo), bold=True),
+                        _cell(str(s.vigencia_meses), numeric=True),
+                        _cell(s.fecha_inicio, numeric=True, color=T.ON_SURFACE_VARIANT),
+                        _cell(s.fecha_fin, numeric=True, color=T.ON_SURFACE_VARIANT),
                     ],
                     selected=is_sel,
-                    color=ft.Colors.with_opacity(
-                        0.08, T.PRIMARY) if is_sel else None,
+                    # Elegida: tinte tomate, como lo elegido en el resto de la app
+                    color=ft.Colors.with_opacity(0.10, T.ACCENT) if is_sel else None,
                     on_select_changed=lambda e, svc=s: self._on_row_select(svc),
                 )
             )
@@ -339,9 +245,9 @@ class ContractsPage:
             ref=self._detail_ref,
             content=self._detail_content(),
             visible=self._selected is not None,
-            width=320,
-            **T.get_card_style(),
-            padding=16,
+            width=_DETAIL_WIDTH,
+            **T.get_panel_style(),
+            padding=ft.padding.only(bottom=T.SPACE_S),
         )
 
     def _detail_content(self) -> ft.Control:
@@ -351,136 +257,84 @@ class ContractsPage:
 
         if isinstance(s, EnlaceInternet):
             ag = s.agencia
-            cards = [
-                self._info_card(
-                    "Agencia", ft.Icons.LOCATION_ON_OUTLINED,
-                    [
-                        ("ID",        s.agencia_id),
-                        ("Nombre",    ag.nombre if ag else "—"),
-                        ("Dirección", ag.direccion if ag and ag.direccion else "—"),
-                        ("Tipo",      ag.tipo if ag else "—"),
-                    ],
-                ),
-                self._info_card(
-                    "Servicio", ft.Icons.WIFI_OUTLINED,
-                    [
-                        ("Código",     s.cod_serv),
-                        ("Bandwidth",  s.bandwidth),
-                        ("SDWAN",      "Sí" if s.sdwan else "No"),
-                        ("ISP",        s.isp),
-                        ("$/mes",      f"${s.valor_mensual:,.2f}"),
-                        ("Estado op.", s.estado_operativo),
-                        ("Vigencia",   f"{s.vigencia_meses} meses"),
-                        ("Inicio",     s.fecha_inicio),
-                        ("Fin",        s.fecha_fin),
-                        ("Notas",      s.notas or "—"),
-                    ],
-                ),
+            sections = [
+                ("Agencia", [
+                    ("ID",        s.agencia_id, True),
+                    ("Nombre",    ag.nombre if ag else "—", False),
+                    ("Dirección", ag.direccion if ag and ag.direccion else "—", False),
+                    ("Tipo",      ag.tipo if ag else "—", False),
+                ]),
+                ("Servicio", [
+                    ("Código",     s.cod_serv, True),
+                    ("Bandwidth",  s.bandwidth, False),
+                    ("SDWAN",      "Sí" if s.sdwan else "No", False),
+                    ("ISP",        s.isp, False),
+                    ("$/mes",      f"${s.valor_mensual:,.2f}", True),
+                    ("Estado op.", s.estado_operativo, False),
+                    ("Vigencia",   f"{s.vigencia_meses} meses", True),
+                    ("Inicio",     s.fecha_inicio, True),
+                    ("Fin",        s.fecha_fin, True),
+                    ("Notas",      s.notas or "—", False),
+                ]),
             ]
         else:
             ag_a = s.agencia_extremo_a
             ag_b = s.agencia_extremo_b
-            cards = [
-                self._info_card(
-                    f"Extremo A", ft.Icons.ADJUST_OUTLINED,
-                    [
-                        ("ID",        s.extremo_a),
-                        ("Nombre",    ag_a.nombre if ag_a else "—"),
-                        ("Tipo",      ag_a.tipo if ag_a else "—"),
-                    ],
-                ),
-                self._info_card(
-                    f"Extremo B", ft.Icons.ADJUST_OUTLINED,
-                    [
-                        ("ID",        s.extremo_b),
-                        ("Nombre",    ag_b.nombre if ag_b else "—"),
-                        ("Tipo",      ag_b.tipo if ag_b else "—"),
-                    ],
-                ),
-                self._info_card(
-                    "Enlace de Datos", ft.Icons.CABLE_OUTLINED,
-                    [
-                        ("Código",     s.cod_serv),
-                        ("Bandwidth",  s.bandwidth),
-                        ("ISP",        s.isp),
-                        ("$/mes",      f"${s.valor_mensual:,.2f}"),
-                        ("Estado op.", s.estado_operativo),
-                        ("Vigencia",   f"{s.vigencia_meses} meses"),
-                        ("Inicio",     s.fecha_inicio),
-                        ("Fin",        s.fecha_fin),
-                        ("Notas",      s.notas or "—"),
-                    ],
-                ),
+            sections = [
+                ("Extremo A", [
+                    ("ID",     s.extremo_a, True),
+                    ("Nombre", ag_a.nombre if ag_a else "—", False),
+                    ("Tipo",   ag_a.tipo if ag_a else "—", False),
+                ]),
+                ("Extremo B", [
+                    ("ID",     s.extremo_b, True),
+                    ("Nombre", ag_b.nombre if ag_b else "—", False),
+                    ("Tipo",   ag_b.tipo if ag_b else "—", False),
+                ]),
+                ("Enlace de datos", [
+                    ("Código",     s.cod_serv, True),
+                    ("Bandwidth",  s.bandwidth, False),
+                    ("ISP",        s.isp, False),
+                    ("$/mes",      f"${s.valor_mensual:,.2f}", True),
+                    ("Estado op.", s.estado_operativo, False),
+                    ("Vigencia",   f"{s.vigencia_meses} meses", True),
+                    ("Inicio",     s.fecha_inicio, True),
+                    ("Fin",        s.fecha_fin, True),
+                    ("Notas",      s.notas or "—", False),
+                ]),
             ]
 
+        body = []
+        for n, (title, fields) in enumerate(sections):
+            if n:
+                body.append(group_separator())
+            body.append(self._info_section(title, fields))
+
+        close = icon_button("close", "Cerrar", lambda e: self._clear_selection())
         return ft.Column(
-            [
-                ft.Row(
-                    [
-                        ft.Icon(ft.Icons.INFO_OUTLINED, size=15, color=T.PRIMARY),
-                        ft.Text("Detalle", size=13,
-                                weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                        ft.Container(expand=True),
-                        ft.IconButton(
-                            icon=ft.Icons.CLOSE,
-                            icon_size=16,
-                            icon_color=T.ON_SURFACE_VARIANT,
-                            tooltip="Cerrar",
-                            on_click=lambda e: self._clear_selection(),
-                        ),
-                    ],
-                    spacing=6,
-                ),
-                ft.Divider(height=1, color=T.OUTLINE),
-                *cards,
-            ],
-            spacing=12,
+            [panel_title("info", "Detalle", close), *body],
+            spacing=0,
             scroll=ft.ScrollMode.AUTO,
         )
 
-    def _info_card(self, title: str, icon: str,
-                   fields: list[tuple[str, str]]) -> ft.Container:
+    @staticmethod
+    def _info_section(title: str, fields: list[tuple[str, str, bool]]) -> ft.Container:
         return ft.Container(
             content=ft.Column(
-                [
-                    ft.Row(
-                        [
-                            ft.Icon(icon, size=14, color=T.PRIMARY),
-                            ft.Text(title, size=12,
-                                    weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                        ],
-                        spacing=6,
-                    ),
-                    ft.Divider(height=1, color=T.OUTLINE),
-                    *[
-                        ft.Row(
-                            [
-                                ft.Text(label, size=11,
-                                        color=T.ON_SURFACE_VARIANT, width=80),
-                                ft.Text(value, size=11, color=T.ON_SURFACE,
-                                        expand=True, selectable=True),
-                            ],
-                            spacing=8,
-                        )
-                        for label, value in fields
-                    ],
-                ],
-                spacing=5,
+                [fui_label(title, color=T.PRIMARY),
+                 *[key_value_row(label, value, numeric=numeric, label_width=80)
+                   for label, value, numeric in fields]],
+                spacing=T.SPACE_XS,
                 tight=True,
             ),
-            bgcolor=T.SURFACE_VARIANT,
-            border_radius=8,
-            padding=12,
+            padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_S),
         )
 
     # ── Callbacks ──────────────────────────────────────────────────────────
 
     def _on_row_select(self, svc):
         self._selected = svc
-        self._edit_btn.disabled = False
-        self._del_btn.disabled = False
-        self._edit_btn.update()
-        self._del_btn.update()
+        self._set_selection_buttons(True)
         self._table_ref.current.rows = self._build_rows()
         self._table_ref.current.update()
         self._detail_ref.current.content = self._detail_content()
@@ -489,10 +343,7 @@ class ContractsPage:
 
     def _clear_selection(self):
         self._selected = None
-        self._edit_btn.disabled = True
-        self._del_btn.disabled = True
-        self._edit_btn.update()
-        self._del_btn.update()
+        self._set_selection_buttons(False)
         self._table_ref.current.rows = self._build_rows()
         self._table_ref.current.update()
         self._detail_ref.current.visible = False
@@ -502,6 +353,7 @@ class ContractsPage:
         self._search_query = e.control.value or ""
         self._table_ref.current.rows = self._build_rows()
         self._table_ref.current.update()
+        self._refresh_total()
 
     # ── CRUD ───────────────────────────────────────────────────────────────
 
@@ -534,17 +386,13 @@ class ContractsPage:
                 ft.dropdown.Option("UP",   "UP — Enlace activo"),
                 ft.dropdown.Option("DOWN", "DOWN — Enlace caído"),
             ],
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
+            **_input_style(),
         )
         ip_field = ft.TextField(
             label="IP pública",
             value=svc.ip_publica or "",
             hint_text="ej: 190.123.45.67",
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
+            **_input_style(),
         )
         notas_field = ft.TextField(
             label="Notas",
@@ -552,19 +400,15 @@ class ContractsPage:
             multiline=True,
             min_lines=2,
             max_lines=4,
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
+            **_input_style(),
         )
 
         # ── sección agregar evento ────────────────────────────────────
         evento_fecha = ft.TextField(
             label="Fecha del evento",
             hint_text="YYYY-MM-DD",
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
             expand=True,
+            **_input_style(),
         )
         evento_tipo = ft.Dropdown(
             label="Tipo",
@@ -575,21 +419,17 @@ class ContractsPage:
                 ft.dropdown.Option("restablecimiento", "Restablecimiento"),
                 ft.dropdown.Option("mantenimiento",    "Mantenimiento"),
             ],
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
             expand=True,
+            **_input_style(),
         )
         evento_desc = ft.TextField(
             label="Descripción del evento",
             multiline=True,
             min_lines=2,
             max_lines=3,
-            border_color=T.OUTLINE,
-            focused_border_color=T.PRIMARY,
-            label_style=ft.TextStyle(color=T.ON_SURFACE_VARIANT, size=12),
+            **_input_style(),
         )
-        evento_status = ft.Text("", size=11, color=T.SUCCESS)
+        evento_status = ft.Text("", size=T.TEXT_SMALL, color=T.SUCCESS)
 
         def _guardar_evento(e):
             desc = evento_desc.value.strip()
@@ -640,11 +480,11 @@ class ContractsPage:
             modal=True,
             title=ft.Row(
                 [
-                    ft.Icon(ft.Icons.EDIT_OUTLINED, color=T.PRIMARY, size=18),
-                    ft.Text(f"Editar  {svc.cod_serv}", size=15,
-                            weight=ft.FontWeight.W_600),
+                    icon("edit", size=16, color=T.PRIMARY),
+                    ft.Text("Editar", size=T.TEXT_TITLE, weight=ft.FontWeight.W_600),
+                    ft.Text(svc.cod_serv, size=T.TEXT_TITLE, font_family=T.FONT_NUMBERS, color=T.PRIMARY),
                 ],
-                spacing=8,
+                spacing=T.SPACE_S,
             ),
             content=ft.Container(
                 width=480,
@@ -654,9 +494,7 @@ class ContractsPage:
                         ft.Container(
                             content=ft.Column(
                                 [
-                                    ft.Text("Datos del contrato  (solo lectura)",
-                                            size=11, color=T.ON_SURFACE_VARIANT,
-                                            weight=ft.FontWeight.W_600),
+                                    fui_label("Datos del contrato (solo lectura)"),
                                     ft.Row(
                                         [
                                             build_stat_chip("Agencia", agencia_label),
@@ -664,59 +502,40 @@ class ContractsPage:
                                             build_stat_chip("$/mes", f"${svc.valor_mensual:,.2f}"),
                                             build_stat_chip("Grupo", svc.grupo),
                                         ],
-                                        wrap=True, spacing=6,
+                                        wrap=True, spacing=T.SPACE_XS + 2,
                                     ),
                                 ],
-                                spacing=8, tight=True,
+                                spacing=T.SPACE_S, tight=True,
                             ),
-                            bgcolor=T.SURFACE_VARIANT,
-                            border_radius=8,
-                            padding=12,
+                            bgcolor=T.SOFT_BACKGROUND,
+                            border_radius=T.RADIUS,
+                            padding=T.SPACE_M,
                         ),
-                        ft.Divider(height=1, color=T.OUTLINE),
                         # ── campos editables ───────────────────────
-                        ft.Text("Campos editables", size=11,
-                                color=T.ON_SURFACE_VARIANT,
-                                weight=ft.FontWeight.W_600),
+                        fui_label("Campos editables"),
                         op_dropdown,
                         ip_field,
                         notas_field,
-                        ft.Divider(height=1, color=T.OUTLINE),
+                        group_separator(),
                         # ── agregar evento ─────────────────────────
-                        ft.Text("Registrar evento", size=11,
-                                color=T.ON_SURFACE_VARIANT,
-                                weight=ft.FontWeight.W_600),
-                        ft.Row([evento_fecha, evento_tipo], spacing=10),
+                        fui_label("Registrar evento"),
+                        ft.Row([evento_fecha, evento_tipo], spacing=T.SPACE_S),
                         evento_desc,
                         ft.Row(
                             [
                                 evento_status,
                                 ft.Container(expand=True),
-                                ft.OutlinedButton(
-                                    "Agregar evento",
-                                    icon=ft.Icons.ADD_CIRCLE_OUTLINE,
-                                    on_click=_guardar_evento,
-                                ),
+                                text_button("add", "Agregar evento", _guardar_evento),
                             ],
                         ),
                     ],
-                    spacing=12,
+                    spacing=T.SPACE_M,
                     scroll=ft.ScrollMode.AUTO,
                 ),
             ),
             actions=[
-                ft.TextButton("Cancelar",
-                              on_click=lambda e: self.page.close(dlg)),
-                ft.ElevatedButton(
-                    "Guardar cambios",
-                    icon=ft.Icons.SAVE_OUTLINED,
-                    style=ft.ButtonStyle(
-                        bgcolor=T.PRIMARY,
-                        color=T.ON_PRIMARY,
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                    ),
-                    on_click=_guardar_servicio,
-                ),
+                ft.TextButton("Cancelar", on_click=lambda e: self.page.close(dlg)),
+                ft.FilledButton("Guardar cambios", on_click=_guardar_servicio),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )
@@ -738,30 +557,21 @@ class ContractsPage:
             modal=True,
             title=ft.Row(
                 [
-                    ft.Icon(ft.Icons.WARNING_AMBER_ROUNDED, color=T.ERROR, size=18),
-                    ft.Text("Eliminar servicio", size=15,
+                    icon("warning", size=16, color=T.ERROR),
+                    ft.Text("Eliminar servicio", size=T.TEXT_TITLE,
                             weight=ft.FontWeight.W_600, color=T.ERROR),
                 ],
-                spacing=8,
+                spacing=T.SPACE_S,
             ),
             content=ft.Text(
                 f"¿Eliminar el servicio {svc.cod_serv} — {_display_agencia(svc)}?\n"
                 "Esta acción no se puede deshacer.",
-                size=13,
+                size=T.TEXT,
             ),
             actions=[
-                ft.TextButton("Cancelar",
-                              on_click=lambda e: self.page.close(dlg)),
-                ft.ElevatedButton(
-                    "Eliminar",
-                    icon=ft.Icons.DELETE_OUTLINE,
-                    style=ft.ButtonStyle(
-                        bgcolor=T.ERROR,
-                        color=T.ON_PRIMARY,
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                    ),
-                    on_click=_confirmar,
-                ),
+                ft.TextButton("Cancelar", on_click=lambda e: self.page.close(dlg)),
+                ft.FilledButton("Eliminar", on_click=_confirmar,
+                                style=ft.ButtonStyle(bgcolor=T.ERROR, color=T.ON_PRIMARY)),
             ],
             actions_alignment=ft.MainAxisAlignment.END,
         )

@@ -61,6 +61,33 @@ def test_settings_panel_builds():
     assert isinstance(SettingsPanel(FakePage()).build(), ft.Control)
 
 
+def test_home_page_builds_with_and_without_last_download(monkeypatch):
+    from pages import home_page
+    last = {"fecha": "01/12/2026 10:02", "correos": 103, "descargados": 206, "saltados": 12}
+    for cfg in ({}, {"ultima_descarga": last}):
+        monkeypatch.setattr(home_page, "load_config", lambda cfg=cfg: dict(cfg))
+        assert isinstance(home_page.HomePage(FakePage()).build(), ft.Control)
+
+
+def test_home_shortcuts_navigate_to_menu_pages(monkeypatch):
+    from pages import home_page
+    monkeypatch.setattr(home_page, "load_config", lambda: {})
+    visited = []
+    page = FakePage()
+    page.data["on_navigate"] = visited.append
+    home_page.HomePage(page)._navigate("contracts")
+    assert visited == ["contracts"]
+
+
+def test_contracts_page_builds(monkeypatch):
+    from pages import contracts_page
+    monkeypatch.setattr(contracts_page, "load_servicios_flat", lambda: [])   # sin datos reales
+    page = contracts_page.ContractsPage(FakePage())
+    assert isinstance(page.build(), ft.Control)
+    assert page._total_text.value == "$0.00"
+    assert page._edit_btn.disabled and page._del_btn.disabled   # sin servicio elegido
+
+
 def test_app_frame_builds(monkeypatch, tmp_path):
     """Header, barra de ruta, barra de carpeta y menú lateral."""
     from components import working_folder_panel

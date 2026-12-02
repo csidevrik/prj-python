@@ -4,9 +4,8 @@
 import flet as ft
 import threading
 from config.theme import AppTheme as T
-from components.icon import icon
 from components.info_hint import InfoHint
-from components.panel import (ActivityLog, page_header, two_column_page, group_separator,
+from components.panel import (ActivityLog, action_row, page_header, two_column_page, group_separator,
                               group_title, panel_title)
 from logic import facs_manager as fm
 from logic.config_manager import load_config
@@ -144,27 +143,7 @@ class FacsManagerPage:
         return text
 
     def _build_action_row(self, action: dict) -> ft.Container:
-        def on_hover(e):
-            e.control.bgcolor = T.SECONDARY_CONTAINER if e.data == "true" else None
-            e.control.update()
-
-        return ft.Container(
-            content=ft.Row(
-                [
-                    icon(action["icon"], size=16, color=T.PRIMARY),
-                    ft.Text(action["label"], size=T.TEXT, color=T.ON_SURFACE, expand=True),
-                ],
-                spacing=T.SPACE_S,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
-            height=T.ROW_HEIGHT,
-            margin=ft.margin.symmetric(horizontal=T.SPACE_XS),
-            padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S),
-            border_radius=T.RADIUS,
-            on_hover=on_hover,
-            on_click=lambda e, a=action: self._request_run(a),
-            ink=True,
-        )
+        return action_row(action["icon"], action["label"], lambda e, a=action: self._request_run(a))
 
     # ── Action execution ───────────────────────────────────────────────────
 

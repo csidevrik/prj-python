@@ -2,12 +2,13 @@
 # components/panel.py
 # =============================
 """
-Piezas del estilo compacto que comparten las páginas de trabajo
-(Gestión FACS, Download FACS):
+Piezas del estilo compacto que comparten todas las páginas:
 
-- page_header(), two_column_page(): encabezado y estructura de una página de trabajo.
+- page_header(), two_column_page(), single_column_page(): encabezado y estructura de una página.
 - panel_title(): encabezado de un panel (ícono + título + botón opcional) y una línea.
 - group_title(), group_separator(): franja de un paso (número en círculo + nombre) y línea entre pasos.
+- action_row(): fila de una lista de acciones (ícono + texto, fondo suave al pasar el ratón).
+- key_value_row(), stat_tile(): fila "etiqueta  valor" y tarjeta con una cifra destacada.
 - icon_button(), text_button(): botón de solo ícono, y botón chico con ícono + palabra.
 - fui_title(), fui_label(), floating_window(): rasgos FUI (títulos condensados, ventana con esquinas en L).
 - ActivityLog: panel "Registro de actividad" con hora en cada línea; escribe también en logs/facret.log.
@@ -21,15 +22,19 @@ from components.icon import icon
 from config.theme import AppTheme as T
 
 
-def page_header(icon_name: str, title: str, subtitle: str) -> ft.Container:
-    """Barra de título de una página: ícono + título + subtítulo en una sola línea."""
+def page_header(icon_name: str, title: str, subtitle: str, extra: ft.Control | None = None) -> ft.Container:
+    """Barra de título de una página: ícono + título + subtítulo en una sola línea
+    (+ un botón opcional a la derecha)."""
+    row = [
+        icon(icon_name, size=18, color=T.PRIMARY),
+        ft.Text(title, size=T.TEXT_TITLE, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
+        ft.Text(subtitle, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
+    ]
+    if extra:
+        row += [ft.Container(expand=True), extra]
     return ft.Container(
         content=ft.Row(
-            [
-                icon(icon_name, size=18, color=T.PRIMARY),
-                ft.Text(title, size=T.TEXT_TITLE, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                ft.Text(subtitle, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
-            ],
+            row,
             spacing=T.SPACE_S,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
@@ -66,6 +71,89 @@ def two_column_page(header: ft.Control, left_panel: ft.Control, right_panel: ft.
         ),
         expand=True,
         bgcolor=T.SURFACE_VARIANT,
+    )
+
+
+def single_column_page(header: ft.Control, body: ft.Control) -> ft.Container:
+    """Estructura común de una página de una columna: encabezado arriba y el
+    contenido debajo, con desplazamiento si no cabe."""
+    return ft.Container(
+        content=ft.Column(
+            [
+                header,
+                ft.Divider(height=1, color=T.OUTLINE),
+                ft.Container(
+                    content=ft.Column([body], scroll=ft.ScrollMode.AUTO, expand=True),
+                    expand=True,
+                    padding=T.SPACE_M,
+                ),
+            ],
+            spacing=0,
+            expand=True,
+        ),
+        expand=True,
+        bgcolor=T.SURFACE_VARIANT,
+    )
+
+
+def action_row(icon_name: str, label: str, on_click, detail: str | None = None,
+               trailing: str | None = None) -> ft.Container:
+    """Fila de una lista de acciones: ícono + texto (+ detalle en gris y un ícono al final).
+    Fondo suave al pasar el ratón."""
+    def on_hover(e):
+        e.control.bgcolor = T.SECONDARY_CONTAINER if e.data == "true" else None
+        e.control.update()
+
+    row = [
+        icon(icon_name, size=16, color=T.PRIMARY),
+        ft.Text(label, size=T.TEXT, color=T.ON_SURFACE, expand=detail is None),
+    ]
+    if detail:
+        row.append(ft.Text(detail, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT, expand=True,
+                           no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS))
+    if trailing:
+        row.append(icon(trailing, size=14, color=T.ON_SURFACE_VARIANT))
+    return ft.Container(
+        content=ft.Row(row, spacing=T.SPACE_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        height=T.ROW_HEIGHT,
+        margin=ft.margin.symmetric(horizontal=T.SPACE_XS),
+        padding=ft.padding.only(left=T.SPACE_L, right=T.SPACE_S),
+        border_radius=T.RADIUS,
+        on_hover=on_hover,
+        on_click=on_click,
+        ink=True,
+    )
+
+
+def key_value_row(label: str, value: str, numeric: bool = False, label_width: int = 96) -> ft.Row:
+    """Fila "etiqueta  valor" de una ficha de datos. `numeric=True` muestra el valor
+    en letra de ancho fijo (códigos, montos, fechas)."""
+    return ft.Row(
+        [
+            ft.Text(label, size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT, width=label_width),
+            ft.Text(value, size=T.TEXT_SMALL if numeric else T.TEXT, color=T.ON_SURFACE,
+                    font_family=T.FONT_NUMBERS if numeric else None, selectable=True, expand=True),
+        ],
+        spacing=T.SPACE_S,
+        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+    )
+
+
+def stat_tile(label: str, value: str, numeric: bool = True) -> ft.Container:
+    """Tarjeta con una cifra destacada y su etiqueta condensada arriba."""
+    return ft.Container(
+        content=ft.Column(
+            [
+                fui_label(label),
+                ft.Text(value, size=T.TEXT_FIGURE, weight=ft.FontWeight.W_600, color=T.ON_SURFACE,
+                        font_family=T.FONT_NUMBERS if numeric else None),
+            ],
+            spacing=T.SPACE_XS,
+            tight=True,
+        ),
+        **T.get_panel_style(),
+        padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_S),
+        expand=True,
     )
 
 

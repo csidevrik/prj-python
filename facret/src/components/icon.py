@@ -25,8 +25,11 @@ FONTS = {FONT: "fonts/codicon.ttf"}
 # nombre → código Unicode dentro de codicon.ttf
 CODICONS = {
     "account":        0xEB99,
+    "add":            0xEA60,
+    "arrow-right":    0xEA9C,
     "bell":           0xEAA2,
     "calendar":       0xEAB0,
+    "check":          0xEAB2,
     "chevron-down":   0xEAB4,
     "chevron-right":  0xEAB6,
     "clear-all":      0xEABF,
@@ -47,6 +50,7 @@ CODICONS = {
     "history":        0xEA82,
     "home":           0xEB06,
     "inbox":          0xEB09,
+    "info":           0xEA74,
     "law":            0xEB12,
     "mail":           0xEB1C,
     "menu":           0xEB94,
@@ -56,11 +60,14 @@ CODICONS = {
     "refresh":        0xEB37,
     "remove":         0xEB3B,
     "rename":         0xEC61,
+    "save":           0xEB4B,
     "search":         0xEA6D,
     "sign-out":       0xEA6E,
+    "symbol-color":   0xEB5C,
     "symbol-numeric": 0xEA90,
     "terminal":       0xEA85,
     "trash":          0xEA81,
+    "warning":        0xEA6C,
     "whole-word":     0xEB7E,
 }
 

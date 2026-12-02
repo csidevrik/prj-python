@@ -61,7 +61,7 @@ components/
 ├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
 ├── icon.py                    # icon("name"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
 ├── info_hint.py               # InfoHint: ficha de descripción a la derecha de una fila (en vez del tooltip, para textos largos)
-├── panel.py                   # estilo compacto: page_header, two_column_page, títulos, botones, search_box, ActivityLog, floating_window (FUI)
+├── panel.py                   # estilo compacto: page_header, two_column_page, single_column_page, títulos, action_row, key_value_row, stat_tile, botones, search_box, ActivityLog, floating_window (FUI)
 └── outlook_folder_picker.py   # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
 
 pages/
@@ -215,7 +215,7 @@ Outlook ──(clasificador, cada hora)──► FACS\TELECOM
    | Conocimiento | Dónde vive | Quién lo usa |
    |---|---|---|
    | Qué colores tiene una paleta y cómo se aplica | `AppTheme.apply_palette()` en `config/theme.py` | Configuración (al elegir), `gui.py` (al arrancar), pruebas |
-   | Cómo se ve un panel, un título de grupo, un registro | `components/panel.py` | Gestión FACS, Download FACS, selector de carpetas |
+   | Cómo se ve un panel, un título de grupo, un registro | `components/panel.py` | Todas las páginas (Principal, Download FACS, Gestión FACS, Contratos, Configuración) y el selector de carpetas |
    | Cómo se recorre Outlook | `logic/outlook_service.py` | Descarga, selector de carpetas (y luego el clasificador) |
 
    **Ejemplo:** antes, el panel de Configuración copiaba a mano 5 colores de la paleta al tema. Cambiaban solo esos 5, la paleta no se guardaba y `gui.py` no podía reutilizar esa copia al arrancar. Ahora el panel pide `AppTheme.apply_palette(name)`: el tema cambia **todos** sus colores, y la misma función sirve en los tres lugares.
