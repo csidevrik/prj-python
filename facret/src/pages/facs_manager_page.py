@@ -3,9 +3,10 @@
 # =============================
 import flet as ft
 import threading
-from datetime import datetime
 from config.theme import AppTheme as T
 from components.icono import icono
+from components.panel import (Registro, encabezado_pagina, pagina_dos_columnas, separador_grupo,
+                              titulo_grupo, titulo_panel)
 from logic import facs_manager as fm
 from logic.config_manager import load_config
 from logic.logger import get_logger
@@ -99,75 +100,27 @@ class FacsManagerPage:
         self.page = page
         self._running = False
         self._filas: list[ft.Container] = []   # filas de acciones, para desactivarlas
-
-        # ── Log ────────────────────────────────────────────────────────────
-        self._log_col = ft.Column(
-            controls=[],
-            scroll=ft.ScrollMode.AUTO,
-            spacing=2,
-            expand=True,
-            auto_scroll=True,
-        )
+        self._registro = Registro(logger)
 
     # ── Build ──────────────────────────────────────────────────────────────
 
     def build(self) -> ft.Control:
-        return ft.Container(
-            content=ft.Column(
-                [
-                    self._build_header(),
-                    ft.Divider(height=1, color=T.OUTLINE),
-                    ft.Container(
-                        content=ft.Row(
-                            [
-                                # La columna mantiene el panel de acciones con su alto natural.
-                                ft.Column([self._build_actions_panel()], width=_ANCHO_ACCIONES),
-                                self._build_log_panel(),
-                            ],
-                            spacing=T.ESPACIO_M,
-                            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
-                            expand=True,
-                        ),
-                        expand=True,
-                        padding=T.ESPACIO_M,
-                    ),
-                ],
-                spacing=0,
-                expand=True,
-            ),
-            expand=True,
-            bgcolor=T.SURFACE_VARIANT,
-        )
-
-    # ── Header ─────────────────────────────────────────────────────────────
-
-    def _build_header(self):
-        return ft.Container(
-            content=ft.Row(
-                [
-                    icono("folder-library", size=18, color=T.PRIMARY),
-                    ft.Text("Gestión FACS", size=T.TEXTO_TITULO, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-                    ft.Text(
-                        "Procesamiento de facturas y retenciones XML del SRI Ecuador",
-                        size=T.TEXTO_CHICO,
-                        color=T.ON_SURFACE_VARIANT,
-                    ),
-                ],
-                spacing=T.ESPACIO_S,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
-            padding=ft.padding.symmetric(horizontal=T.ESPACIO_L, vertical=T.ESPACIO_M),
-            bgcolor=T.SURFACE,
+        return pagina_dos_columnas(
+            encabezado_pagina("folder-library", "Gestión FACS",
+                              "Procesamiento de facturas y retenciones XML del SRI Ecuador"),
+            self._build_actions_panel(),
+            self._registro.build(),
+            ancho_izquierdo=_ANCHO_ACCIONES,
         )
 
     # ── Acciones ───────────────────────────────────────────────────────────
 
     def _build_actions_panel(self):
-        controles = [self._titulo_panel("play-circle", "Acciones")]
+        controles = [titulo_panel("play-circle", "Acciones")]
         for n, grupo in enumerate(GRUPOS, start=1):
             if n > 1:
-                controles.append(ft.Divider(height=1, thickness=1, color=T.OUTLINE_VARIANT))
-            controles.append(self._titulo_grupo(n, grupo))
+                controles.append(separador_grupo())
+            controles.append(titulo_grupo(n, grupo))
             for action in ACTIONS:
                 if action["grupo"] == grupo:
                     fila = self._build_action_row(action)
@@ -178,31 +131,6 @@ class FacsManagerPage:
             content=ft.Column(controles, spacing=0, tight=True),
             **T.get_panel_style(),
             padding=ft.padding.only(bottom=T.ESPACIO_XS),
-        )
-
-    def _titulo_grupo(self, numero: int, nombre: str) -> ft.Container:
-        """Franja de grupo: número en círculo + nombre en mayúsculas, sobre fondo suave."""
-        circulo = ft.Container(
-            content=ft.Text(str(numero), size=10, weight=ft.FontWeight.W_700, color=T.ON_PRIMARY),
-            width=16,
-            height=16,
-            border_radius=8,
-            bgcolor=T.PRIMARY,
-            alignment=ft.alignment.center,
-        )
-        return ft.Container(
-            content=ft.Row(
-                [
-                    circulo,
-                    ft.Text(nombre.upper(), size=T.TEXTO_CHICO, weight=ft.FontWeight.W_700,
-                            color=T.PRIMARY),
-                ],
-                spacing=T.ESPACIO_S,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
-            height=26,
-            bgcolor=T.SURFACE_VARIANT,
-            padding=ft.padding.symmetric(horizontal=T.ESPACIO_M),
         )
 
     def _build_action_row(self, action: dict) -> ft.Container:
@@ -230,53 +158,6 @@ class FacsManagerPage:
             on_hover=on_hover,
             on_click=lambda e, a=action: self._pedir_ejecucion(a),
             ink=True,
-        )
-
-    def _titulo_panel(self, nombre_icono: str, texto, extra: ft.Control | None = None) -> ft.Control:
-        """Encabezado común de los paneles: ícono + título (+ botón) y una línea."""
-        fila = [
-            icono(nombre_icono, size=16, color=T.ON_SURFACE_VARIANT),
-            ft.Text(texto, size=T.TEXTO, weight=ft.FontWeight.W_600, color=T.ON_SURFACE),
-            ft.Container(expand=True),
-        ]
-        if extra:
-            fila.append(extra)
-        return ft.Column(
-            [
-                ft.Container(
-                    content=ft.Row(fila, spacing=T.ESPACIO_S, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                    height=36,
-                    padding=ft.padding.symmetric(horizontal=T.ESPACIO_S),
-                ),
-                ft.Divider(height=1, color=T.OUTLINE),
-            ],
-            spacing=0,
-        )
-
-    # ── Log panel ──────────────────────────────────────────────────────────
-
-    def _build_log_panel(self):
-        limpiar = ft.IconButton(
-            content=icono("clear-all", size=16, color=T.ON_SURFACE_VARIANT),
-            tooltip="Limpiar registro",
-            on_click=self._clear_log,
-        )
-        return ft.Container(
-            content=ft.Column(
-                [
-                    self._titulo_panel("terminal", "Registro de actividad", limpiar),
-                    ft.Container(
-                        content=self._log_col,
-                        padding=T.ESPACIO_S,
-                        expand=True,
-                    ),
-                ],
-                spacing=0,
-                expand=True,
-            ),
-            **T.get_panel_style(),
-            padding=ft.padding.symmetric(horizontal=T.ESPACIO_XS),
-            expand=True,
         )
 
     # ── Action execution ───────────────────────────────────────────────────
@@ -356,28 +237,7 @@ class FacsManagerPage:
 
     def _log(self, msg: str):
         """Muestra el mensaje en el panel y lo deja en logs/facret.log."""
-        nivel_error = msg.lstrip().startswith("Error")
-        (logger.error if nivel_error else logger.info)(msg)
-        self._mostrar(msg)
+        self._registro.log(msg)
 
     def _mostrar(self, msg: str):
-        color = T.ERROR if msg.lstrip().startswith("Error") else T.ON_SURFACE
-        self._log_col.controls.append(
-            ft.Row(
-                [
-                    ft.Text(datetime.now().strftime("%H:%M:%S"), size=12, color=T.ON_SURFACE_VARIANT,
-                            font_family="Consolas"),
-                    ft.Text(msg, size=12, color=color, selectable=True, expand=True),
-                ],
-                spacing=T.ESPACIO_S,
-                vertical_alignment=ft.CrossAxisAlignment.START,
-            )
-        )
-        try:
-            self._log_col.update()
-        except Exception:
-            pass
-
-    def _clear_log(self, e):
-        self._log_col.controls.clear()
-        self._log_col.update()
+        self._registro.mostrar(msg)

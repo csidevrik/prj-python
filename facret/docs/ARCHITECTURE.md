@@ -59,7 +59,9 @@ components/
 ├── working_folder_panel.py    # panel con la carpeta de trabajo
 ├── settings_panel.py          # temas + acerca de
 ├── helpers.py                 # chips, tarjetas y filas reutilizables (ver docs/desarrollo/helpers.md)
-└── icono.py                   # icono("nombre"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
+├── icono.py                   # icono("nombre"): íconos Codicons (assets/fonts/codicon.ttf), un solo lugar
+├── panel.py                   # estilo compacto: encabezado, dos columnas, títulos, botones, Registro, ventana_flotante (FUI)
+└── selector_carpetas_outlook.py  # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
 
 pages/
 ├── home_page.py               # página principal
@@ -70,7 +72,7 @@ pages/
 
 **Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
 
-**Estilo compacto (en curso, piloto en Gestión FACS):** las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
+**Estilo compacto (en curso: Gestión FACS y Download FACS):** las páginas se arman con `components/panel.py`; las medidas salen de `AppTheme` (`ESPACIO_*`, `RADIO`, `ALTO_FILA`, `TEXTO*`) y los paneles usan `get_panel_style()` (borde fino, sin sombra). Los íconos se piden con `icono("nombre")`.
 
 ### Nivel 3: Lógica de negocio (`logic/`)
 
@@ -81,7 +83,8 @@ logic/
 ├── config_manager.py          # lee y guarda config/facs_config.json
 ├── logger.py                  # logger único → logs/facret.log (ver docs/desarrollo/logging.md)
 ├── folder_stats.py            # estadísticas de la carpeta de trabajo
-├── facs_downloader.py         # descarga desde Outlook (COM)
+├── outlook_service.py         # ÚNICO lugar que recorre carpetas de Outlook: cuentas, subcarpetas, rutas
+├── facs_downloader.py         # descarga adjuntos desde Outlook (usa outlook_service)
 ├── facs_manager.py            # lectura de XML, renombrado, facturas.csv
 ├── facs_clasificador.py       # regla agua / telecom / revisar
 ├── outlook_reader.py          # lee FACS en Outlook y mueve correos
@@ -159,6 +162,22 @@ settings_panel.py → AppTheme → page.data["on_theme_change"]() → gui.rebuil
 save_config({"carpeta_trabajo": path}) → page.data["on_config_change"]()
   → sidebar.refresh_storage_section() → folder_stats → sidebar actualizado sin interrumpir la navegación
 ```
+
+### Outlook: un solo servicio
+
+```
+pages/facs_downloader_page ──► components/selector_carpetas_outlook ──┐
+logic/facs_downloader ────────────────────────────────────────────────┼─► logic/outlook_service ─► Outlook (COM)
+logic/outlook_reader (clasificador) ··· pasará después ················┤
+notificaciones por correo (futuro: enviar_correo) ·····················┘
+```
+
+- Cada operación del servicio abre su propia conexión COM, así se puede llamar desde cualquier hilo.
+- Devuelve datos simples (`NodoCarpeta`), nunca objetos de Outlook; las pruebas usan un Outlook falso.
+- Rutas: cortas (`Inbox\...`, Bandeja de entrada principal) o completas (`\\cuenta\...`, cualquier cuenta o bandeja).
+
+### Ventanas flotantes sobre un diálogo
+En Flet, al cerrar un diálogo abierto encima de otro se cierran los dos. Por eso el diálogo de abajo se cierra antes de abrir la ventana flotante y se reabre (con una pausa de 0,35 s) cuando esta termina. Ejemplo: Download FACS → Origen → Elegir….
 
 ### Proceso mensual de facturas
 ```

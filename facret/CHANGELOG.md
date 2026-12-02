@@ -7,6 +7,20 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Servicio de Outlook y selector de carpetas** (02/12/2026)
+  - `logic/outlook_service.py`: único lugar que habla con Outlook para carpetas. Lista todas las cuentas y bandejas por niveles (`cuentas()`, `subcarpetas()`), resuelve rutas cortas (`Inbox\...`) y completas (`\\cuenta\...`) con `obtener_carpeta()`. Cada operación abre su propia conexión, para poder usarse desde cualquier hilo. La descarga ya lo usa; el clasificador y el envío de correos pasarán después
+  - `components/panel.py`: `ventana_flotante()` con rasgos FUI (esquinas en L, velo crema, títulos condensados)
+  - `components/selector_carpetas_outlook.py`: árbol de carpetas con cantidad de correos, carga por niveles, búsqueda y la carpeta elegida resaltada en naranja. Download FACS lo abre con "Elegir…" en el diálogo de Origen
+  - `config/theme.py`: `ACENTO` (naranja), `VELO` (crema) y `FUENTE_TITULOS` (Barlow Condensed, OFL, en `assets/fonts/`)
+  - El árbol solo muestra carpetas de correo visibles: deja fuera Calendario, Contactos, Tareas, Notas y las carpetas internas ocultas
+  - Probado contra el Outlook real (solo lectura): cuenta, bandejas y `FACS\TELECOM` (244 correos) en 2,4 s. Flet cierra los dos diálogos al cerrar el de arriba y, si Origen se reabre al instante, la página queda en negro: Origen se cierra antes de abrir el selector y se reabre con una pausa de 0,35 s
+- **Download FACS compacta y con mejoras de descarga** (01/12/2026)
+  - Mismo estilo que Gestión FACS: panel en 3 pasos (Origen, Qué descargar, Descargar) y registro a la derecha con la hora
+  - Botones comunes en `components/panel.py`: `boton_texto` (ícono + palabra, borde fino) para la acción principal de una sección y `boton_icono` (16 px, color de texto, fondo al pasar el ratón) para los de solo ícono
+  - Origen (carpeta de Outlook y remitente) como texto, editable con el botón "Editar" en un diálogo; se quita el campo "destinatario", que la descarga nunca usaba
+  - `logic/facs_downloader.py`: filtro "desde una fecha", opción "si ya existe: saltar o guardar copia" (saltar evita los duplicados) y resultado con correos revisados, archivos descargados y saltados. El recorrido de correos es una función aparte, probada sin Outlook (`tests/test_facs_downloader.py`)
+  - Resumen de la última descarga guardado en la configuración (`ultima_descarga`)
+  - Error claro si la carpeta de Outlook no existe: dice cuál falta y qué carpetas hay en ese nivel (antes: "Array index out of bounds"). Los nombres de carpeta ya no distinguen mayúsculas
 - **Interfaz más compacta: piloto en Gestión FACS** (01/12/2026)
   - `config/theme.py`: medidas comunes (espacios 4/8/12/16, esquinas de 4, filas de 30, bordes finos sin sombra) en un solo lugar. `get_card_style()` no cambia, así las demás páginas se ven igual por ahora
   - Gestión FACS: las 8 tarjetas pasan a una lista compacta en 4 pasos (Revisar, Limpiar, Renombrar, Procesar), con la descripción en un tooltip; se quita la tarjeta "Carpeta de trabajo", que no hacía nada

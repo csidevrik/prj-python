@@ -19,20 +19,38 @@ import flet as ft
 FUENTE = "codicon"
 
 # Fuentes que gui.py registra en page.fonts (rutas relativas a src/assets/).
-FUENTES = {FUENTE: "fonts/codicon.ttf"}
+# "barlow" = Barlow Condensed SemiBold (licencia OFL, assets/fonts/BARLOW_LICENSE.txt),
+# para los títulos de las ventanas flotantes (AppTheme.FUENTE_TITULOS).
+FUENTES = {
+    FUENTE: "fonts/codicon.ttf",
+    "barlow": "fonts/BarlowCondensed-SemiBold.ttf",
+}
 
 # nombre → código Unicode dentro de codicon.ttf
 CODICONS = {
+    "account":        0xEB99,
+    "calendar":       0xEAB0,
+    "chevron-down":   0xEAB4,
+    "chevron-right":  0xEAB6,
     "clear-all":      0xEABF,
+    "close":          0xEA76,
+    "cloud-download": 0xEAC2,
     "code":           0xEAC4,
     "edit":           0xEA73,
     "file-code":      0xEAE9,
     "file-pdf":       0xEAEB,
     "file-text":      0xEC5E,
+    "folder":         0xEA83,
     "folder-library": 0xEBDF,
+    "folder-opened":  0xEAF7,
+    "history":        0xEA82,
+    "inbox":          0xEB09,
+    "mail":           0xEB1C,
     "play-circle":    0xEBA6,
+    "refresh":        0xEB37,
     "remove":         0xEB3B,
     "rename":         0xEC61,
+    "search":         0xEA6D,
     "symbol-numeric": 0xEA90,
     "terminal":       0xEA85,
     "trash":          0xEA81,

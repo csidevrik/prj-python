@@ -154,6 +154,7 @@ Ver [CHANGELOG.md](CHANGELOG.md) para historial completo.
 ## 🙏 Créditos
 
 - Íconos: [Codicons](https://github.com/microsoft/vscode-codicons) © Microsoft, licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (ver `src/assets/fonts/CODICONS_LICENSE.txt`).
+- Fuente de títulos: [Barlow Condensed](https://github.com/jpt/barlow) © The Barlow Project Authors, licencia [SIL OFL 1.1](https://openfontlicense.org) (ver `src/assets/fonts/BARLOW_LICENSE.txt`).
 
 ---
 

@@ -76,6 +76,13 @@ class AppTheme:
     TEXTO_CHICO  = 11    # títulos de grupo, notas
     TEXTO_TITULO = 15    # título de página
 
+    # ── Rasgos FUI (ventanas flotantes) ──────────────────────────────────
+    # Inspirados en interfaces de ficción: se usan con moderación para que
+    # la app siga siendo cómoda de leer en el trabajo diario.
+    ACENTO         = "#E2612B"   # naranja: SOLO para lo elegido o lo que pide atención
+    VELO           = ft.Colors.with_opacity(0.55, "#F1E9DA")   # crema detrás de una ventana flotante
+    FUENTE_TITULOS = "barlow"    # Barlow Condensed (OFL), registrada en components/icono.py
+
     # ── Theme de Flet ─────────────────────────────────────────────────────
 
     @staticmethod

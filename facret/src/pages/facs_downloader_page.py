@@ -1,234 +1,331 @@
 # =============================
 # pages/facs_downloader_page.py
 # =============================
-import flet as ft
+"""
+Download FACS: baja los adjuntos XML/PDF de las facturas de ETAPA desde Outlook
+a la carpeta de trabajo, en tres pasos: Origen, Qué descargar y Descargar.
+"""
 import threading
-from config.theme import DriveTheme
+from datetime import date, datetime
+
+import flet as ft
+
+from components.icono import icono
+from components.selector_carpetas_outlook import SelectorCarpetasOutlook
+from components.panel import (Registro, boton_texto, encabezado_pagina, pagina_dos_columnas,
+                              separador_grupo, titulo_grupo, titulo_panel)
+from config.theme import AppTheme as T
 from logic.config_manager import load_config, save_config
+from logic.facs_downloader import COPIA, SALTAR
 from logic.logger import get_logger
 
 logger = get_logger(__name__)
+
+_ANCHO_PANEL = 320
+
+
+def _primer_dia_del_mes() -> date:
+    hoy = date.today()
+    return date(hoy.year, hoy.month, 1)
+
+
+def _leer_fecha(texto: str) -> date | None:
+    try:
+        return date.fromisoformat(texto)
+    except (TypeError, ValueError):
+        return None
 
 
 class FacsDownloaderPage:
     def __init__(self, page: ft.Page):
         self.page = page
-        self._config = load_config()
+        cfg = load_config()
+        self._carpeta_outlook = cfg.get("carpeta_outlook", "")
+        self._remitente = cfg.get("correo_remitente", "")
+        self._desde = _leer_fecha(cfg.get("descarga_desde", "")) or _primer_dia_del_mes()
+        self._usar_desde = bool(cfg.get("descarga_usar_desde", True))
+        self._si_existe = cfg.get("descarga_si_existe", SALTAR)
+        self._ultima = cfg.get("ultima_descarga") or {}
 
-        self._tf_outlook = ft.TextField(
-            value=self._config.get("carpeta_outlook", ""),
-            border_color=DriveTheme.GREY_200,
-            focused_border_color=DriveTheme.PRIMARY_BLUE,
-            text_size=13,
-            expand=True,
-        )
-        self._tf_remitente = ft.TextField(
-            value=self._config.get("correo_remitente", ""),
-            border_color=DriveTheme.GREY_200,
-            focused_border_color=DriveTheme.PRIMARY_BLUE,
-            text_size=13,
-            expand=True,
-        )
-        self._tf_destinatario = ft.TextField(
-            value=self._config.get("correo_destinatario", ""),
-            border_color=DriveTheme.GREY_200,
-            focused_border_color=DriveTheme.PRIMARY_BLUE,
-            text_size=13,
-            expand=True,
-        )
+        self._registro = Registro(logger)
 
-        self._log_column = ft.Column(
-            controls=[],
-            scroll=ft.ScrollMode.AUTO,
-            spacing=2,
-            expand=True,
+        # Controles que cambian después de construirse
+        self._txt_outlook = ft.Text(size=T.TEXTO, color=T.ON_SURFACE, selectable=True)
+        self._txt_remitente = ft.Text(size=T.TEXTO, color=T.ON_SURFACE, selectable=True)
+        self._chk_desde = ft.Checkbox(
+            label="Solo correos desde", value=self._usar_desde,
+            label_style=ft.TextStyle(size=T.TEXTO), on_change=self._on_usar_desde,
         )
-        self._run_btn = None  # asignado en build()
-
-    # ── Build ────────────────────────────────────────────────────────────────
-
-    def build(self):
-        self._run_btn = ft.ElevatedButton(
-            content=ft.Row([
-                ft.Icon(ft.Icons.DOWNLOAD_ROUNDED, size=18, color=ft.Colors.WHITE),
-                ft.Text("Ejecutar descarga", size=13, color=ft.Colors.WHITE, weight=ft.FontWeight.W_500),
-            ], spacing=8, tight=True),
-            style=ft.ButtonStyle(
-                bgcolor=DriveTheme.PRIMARY_BLUE,
-                shape=ft.RoundedRectangleBorder(radius=8),
-                padding=ft.padding.symmetric(horizontal=20, vertical=12),
+        self._btn_fecha = ft.TextButton(on_click=self._abrir_calendario)
+        self._radio_existe = ft.RadioGroup(
+            value=self._si_existe,
+            content=ft.Column(
+                [
+                    ft.Radio(value=SALTAR, label="Saltar (recomendado)",
+                             label_style=ft.TextStyle(size=T.TEXTO)),
+                    ft.Radio(value=COPIA, label="Guardar otra copia",
+                             label_style=ft.TextStyle(size=T.TEXTO)),
+                ],
+                spacing=0,
             ),
-            on_click=self._run_download,
         )
-
-        return ft.Container(
-            content=ft.Column([
-                self._build_header(),
-                ft.Divider(height=1, color=DriveTheme.GREY_200),
-                ft.Container(
-                    content=ft.Column([
-                        self._build_form(),
-                        ft.Container(height=16),
-                        self._build_actions(),
-                        ft.Container(height=16),
-                        self._build_log_panel(),
-                    ], spacing=0, scroll=ft.ScrollMode.AUTO, expand=True),
-                    expand=True,
-                    padding=ft.padding.symmetric(horizontal=24, vertical=16),
-                ),
-            ], spacing=0, expand=True),
-            expand=True,
-            bgcolor=DriveTheme.GREY_50,
-        )
-
-    def _build_header(self):
-        return ft.Container(
-            content=ft.Row([
-                ft.Container(
-                    content=ft.Icon(ft.Icons.DOWNLOAD_ROUNDED, size=24, color=DriveTheme.PRIMARY_BLUE),
-                    bgcolor=ft.Colors.with_opacity(0.1, DriveTheme.PRIMARY_BLUE),
-                    border_radius=10,
-                    padding=10,
-                ),
-                ft.Column([
-                    ft.Text("Download FACS", size=18, weight=ft.FontWeight.W_600, color=DriveTheme.GREY_800),
-                    ft.Text(
-                        "Descarga facturas ETAPA desde Outlook local · sin cuenta Microsoft paga",
-                        size=12,
-                        color=DriveTheme.GREY_600,
-                    ),
-                ], spacing=2, tight=True),
-            ], spacing=14),
-            padding=ft.padding.symmetric(horizontal=24, vertical=16),
-            bgcolor=DriveTheme.SURFACE_WHITE,
-        )
-
-    def _build_form(self):
-        return ft.Container(
-            content=ft.Column([
-                ft.Text("Configuracion de la accion", size=13, weight=ft.FontWeight.W_600, color=DriveTheme.GREY_800),
-                ft.Container(height=12),
-                self._build_field("Carpeta de Outlook",              "Ej: Inbox\\CONTRACT\\ETAPA\\FACS", ft.Icons.FOLDER_OUTLINED,  self._tf_outlook),
-                self._build_field("Correo del remitente (From)",     "Ej: info@comunicados-etapa.com",   ft.Icons.ALTERNATE_EMAIL,   self._tf_remitente),
-                self._build_field("Correo del destinatario (To)",    "Ej: csigua@emov.gob.ec",           ft.Icons.PERSON_OUTLINE,    self._tf_destinatario),
-            ], spacing=0),
-            **DriveTheme.get_card_style(),
-            padding=20,
-        )
-
-    def _build_field(self, label: str, hint: str, icon, field: ft.TextField):
-        field.hint_text = hint
-        return ft.Container(
-            content=ft.Row([
-                ft.Container(content=ft.Icon(icon, size=18, color=DriveTheme.GREY_600), width=36),
-                ft.Column([
-                    ft.Text(label, size=11, color=DriveTheme.GREY_600, weight=ft.FontWeight.W_500),
-                    field,
-                ], spacing=2, expand=True),
-            ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
-            padding=ft.padding.only(bottom=16),
-        )
-
-    def _build_actions(self):
-        return ft.Row([
-            ft.OutlinedButton(
-                content=ft.Row([
-                    ft.Icon(ft.Icons.SAVE_OUTLINED, size=16, color=DriveTheme.PRIMARY_BLUE),
-                    ft.Text("Guardar configuracion", size=13, color=DriveTheme.PRIMARY_BLUE),
-                ], spacing=8, tight=True),
-                style=ft.ButtonStyle(
-                    shape=ft.RoundedRectangleBorder(radius=8),
-                    padding=ft.padding.symmetric(horizontal=20, vertical=12),
-                    side=ft.BorderSide(1, DriveTheme.PRIMARY_BLUE),
-                ),
-                on_click=self._save_config,
+        self._btn_descargar = ft.FilledButton(
+            content=ft.Row(
+                [icono("cloud-download", size=16, color=T.ON_PRIMARY),
+                 ft.Text("Descargar a la carpeta de trabajo", size=T.TEXTO)],
+                spacing=T.ESPACIO_S, tight=True,
             ),
-            self._run_btn,
-        ], spacing=12)
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=T.RADIO)),
+            on_click=self._descargar,
+        )
+        self._txt_ultima = ft.Text(size=T.TEXTO_CHICO, color=T.ON_SURFACE_VARIANT)
+        self._refrescar_textos(actualizar=False)
 
-    def _build_log_panel(self):
-        return ft.Container(
-            content=ft.Column([
-                ft.Row([
-                    ft.Icon(ft.Icons.TERMINAL, size=16, color=DriveTheme.GREY_600),
-                    ft.Text("Registro de actividad", size=13, weight=ft.FontWeight.W_600, color=DriveTheme.GREY_800),
-                    ft.Container(expand=True),
-                    ft.IconButton(
-                        icon=ft.Icons.DELETE_OUTLINE,
-                        icon_size=16,
-                        icon_color=DriveTheme.GREY_600,
-                        tooltip="Limpiar registro",
-                        on_click=self._clear_log,
-                    ),
-                ], spacing=8),
-                ft.Divider(height=1, color=DriveTheme.GREY_200),
-                ft.Container(content=self._log_column, height=200, padding=ft.padding.all(8)),
-            ], spacing=8),
-            **DriveTheme.get_card_style(),
-            padding=16,
+    # ── Build ──────────────────────────────────────────────────────────────
+
+    def build(self) -> ft.Control:
+        return pagina_dos_columnas(
+            encabezado_pagina("cloud-download", "Download FACS",
+                              "Descarga facturas ETAPA desde Outlook local"),
+            self._build_panel(),
+            self._registro.build(),
+            ancho_izquierdo=_ANCHO_PANEL,
         )
 
-    # ── Logic ────────────────────────────────────────────────────────────────
+    def _build_panel(self) -> ft.Control:
+        editar = boton_texto("edit", "Editar", self._editar_origen,
+                             tooltip="Editar carpeta de Outlook y remitente")
+        sangria = ft.padding.only(left=T.ESPACIO_L, right=T.ESPACIO_S, top=T.ESPACIO_XS, bottom=T.ESPACIO_S)
 
-    def _save_config(self, e):
-        config = load_config()  # Cargar config existente (incluyendo carpeta_trabajo)
-        config.update({
-            "carpeta_outlook":     self._tf_outlook.value,
-            "correo_remitente":    self._tf_remitente.value,
-            "correo_destinatario": self._tf_destinatario.value,
+        origen = ft.Container(
+            content=ft.Column(
+                [
+                    self._dato("inbox", "Carpeta de Outlook", self._txt_outlook),
+                    self._dato("mail", "Remitente", self._txt_remitente),
+                ],
+                spacing=T.ESPACIO_XS,
+            ),
+            padding=sangria,
+        )
+        que = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Row([self._chk_desde, self._btn_fecha], spacing=0,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                    ft.Text("Si el archivo ya está en la carpeta:", size=T.TEXTO_CHICO,
+                            color=T.ON_SURFACE_VARIANT),
+                    self._radio_existe,
+                ],
+                spacing=T.ESPACIO_XS,
+            ),
+            padding=sangria,
+        )
+        descargar = ft.Container(
+            content=ft.Column(
+                [
+                    self._btn_descargar,
+                    ft.Row([icono("history", size=14, color=T.ON_SURFACE_VARIANT), self._txt_ultima],
+                           spacing=T.ESPACIO_S, vertical_alignment=ft.CrossAxisAlignment.START),
+                ],
+                spacing=T.ESPACIO_S,
+            ),
+            padding=ft.padding.only(left=T.ESPACIO_L, right=T.ESPACIO_S, top=T.ESPACIO_S, bottom=T.ESPACIO_S),
+        )
+
+        return ft.Container(
+            content=ft.Column(
+                [
+                    titulo_panel("cloud-download", "Descarga"),
+                    titulo_grupo(1, "Origen", editar),
+                    origen,
+                    separador_grupo(),
+                    titulo_grupo(2, "Qué descargar"),
+                    que,
+                    separador_grupo(),
+                    titulo_grupo(3, "Descargar"),
+                    descargar,
+                ],
+                spacing=0,
+                tight=True,
+            ),
+            **T.get_panel_style(),
+        )
+
+    def _dato(self, nombre_icono: str, etiqueta: str, valor: ft.Text) -> ft.Control:
+        return ft.Row(
+            [
+                icono(nombre_icono, size=14, color=T.ON_SURFACE_VARIANT, tooltip=etiqueta),
+                ft.Container(content=valor, expand=True),
+            ],
+            spacing=T.ESPACIO_S,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+
+    # ── Textos que dependen del estado ───────────────────────────────────
+
+    def _refrescar_textos(self, actualizar: bool = True):
+        self._txt_outlook.value = self._carpeta_outlook or "(sin definir)"
+        self._txt_remitente.value = self._remitente or "(sin definir)"
+        self._btn_fecha.content = ft.Row(
+            [icono("calendar", size=14, color=T.PRIMARY),
+             ft.Text(f"{self._desde:%d/%m/%Y}", size=T.TEXTO, color=T.PRIMARY)],
+            spacing=T.ESPACIO_XS, tight=True,
+        )
+        self._btn_fecha.disabled = not self._chk_desde.value
+        u = self._ultima
+        if u:
+            self._txt_ultima.value = (
+                f"Última descarga: {u.get('fecha', '?')}\n"
+                f"{u.get('correos', 0)} correos · {u.get('descargados', 0)} archivos · "
+                f"{u.get('saltados', 0)} ya existían"
+            )
+        else:
+            self._txt_ultima.value = "Aún no hay descargas registradas."
+        if actualizar:
+            for c in (self._txt_outlook, self._txt_remitente, self._btn_fecha, self._txt_ultima):
+                try:
+                    c.update()
+                except Exception:
+                    pass
+
+    # ── Origen ────────────────────────────────────────────────────────────
+
+    def _editar_origen(self, e):
+        tf_outlook = ft.TextField(label="Carpeta de Outlook", value=self._carpeta_outlook,
+                                  hint_text="Ej: Inbox\\CONTRACT\\ETAPA\\FACS\\TELECOM", text_size=T.TEXTO,
+                                  dense=True, expand=True)
+
+        def carpeta_elegida(ruta: str):
+            tf_outlook.value = ruta
+
+        def abrir_selector(e):
+            # Flet cierra los dos diálogos al cerrar el de arriba: por eso Origen se cierra
+            # aquí y se vuelve a abrir cuando el selector termina (eligiendo o cancelando).
+            self.page.close(dlg)
+            SelectorCarpetasOutlook(self.page, tf_outlook.value, carpeta_elegida,
+                                    on_cerrar=reabrir_origen).abrir()
+
+        def reabrir_origen():
+            # Pausa corta: si Origen se reabre mientras el selector todavía se está
+            # cerrando, Flet deja la página de fondo en negro.
+            threading.Timer(0.35, lambda: self.page.open(dlg)).start()
+
+        elegir = boton_texto("folder-opened", "Elegir…", abrir_selector,
+                             tooltip="Elegir la carpeta en el árbol de Outlook")
+        tf_remitente = ft.TextField(label="Correo del remitente", value=self._remitente,
+                                    hint_text="Ej: info@comunicados-etapa.com", text_size=T.TEXTO, dense=True)
+
+        def cerrar(guardar: bool):
+            self.page.close(dlg)
+            if not guardar:
+                return
+            self._carpeta_outlook = tf_outlook.value.strip()
+            self._remitente = tf_remitente.value.strip()
+            self._guardar({"carpeta_outlook": self._carpeta_outlook, "correo_remitente": self._remitente})
+            self._refrescar_textos()
+            self._log("Origen guardado: "
+                      f"{self._carpeta_outlook or '(sin carpeta)'} - {self._remitente or '(sin remitente)'}")
+
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Origen de la descarga", size=T.TEXTO_TITULO, weight=ft.FontWeight.W_600),
+            content=ft.Column(
+                [ft.Row([tf_outlook, elegir], spacing=T.ESPACIO_S,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                 tf_remitente],
+                spacing=T.ESPACIO_M, tight=True, width=480,
+            ),
+            actions=[
+                ft.TextButton("Cancelar", on_click=lambda e: cerrar(False)),
+                ft.FilledButton("Guardar", on_click=lambda e: cerrar(True)),
+            ],
+            actions_alignment=ft.MainAxisAlignment.END,
+            shape=ft.RoundedRectangleBorder(radius=T.RADIO * 2),
+        )
+        self.page.open(dlg)
+
+    # ── Qué descargar ─────────────────────────────────────────────────────
+
+    def _on_usar_desde(self, e):
+        self._refrescar_textos()
+
+    def _abrir_calendario(self, e):
+        def elegir(ev):
+            valor = ev.control.value
+            if valor:
+                self._desde = date(valor.year, valor.month, valor.day)
+                self._refrescar_textos()
+
+        self.page.open(ft.DatePicker(
+            value=datetime(self._desde.year, self._desde.month, self._desde.day),
+            first_date=datetime(2020, 1, 1),
+            last_date=datetime.now(),
+            help_text="Descargar correos recibidos desde",
+            on_change=elegir,
+        ))
+
+    # ── Descargar ─────────────────────────────────────────────────────────
+
+    def _descargar(self, e):
+        carpeta = load_config().get("carpeta_trabajo", "").strip()
+        if not carpeta:
+            self._log("Error: Selecciona una carpeta de trabajo desde el panel superior.")
+            return
+        if not self._carpeta_outlook or not self._remitente:
+            self._log("Error: Define la carpeta de Outlook y el remitente con el lápiz de Origen.")
+            return
+
+        desde = self._desde if self._chk_desde.value else None
+        si_existe = self._radio_existe.value or SALTAR
+        self._guardar({
+            "descarga_desde": self._desde.isoformat(),
+            "descarga_usar_desde": bool(self._chk_desde.value),
+            "descarga_si_existe": si_existe,
         })
-        save_config(config)  # Guardar merge
-        self._log("Configuracion guardada correctamente.")
+        self._btn_descargar.disabled = True
+        self._btn_descargar.update()
+        threading.Thread(target=self._hacer_descarga, args=(carpeta, desde, si_existe), daemon=True).start()
 
-        # Notificar a gui.py para reconstruir sidebar con nuevas estadísticas
-        if "on_config_change" in self.page.data:
-            self.page.data["on_config_change"]()
-
-    def _run_download(self, e):
-        self._run_btn.disabled = True
-        self._run_btn.update()
-        threading.Thread(target=self._do_download, daemon=True).start()
-
-    def _do_download(self):
+    def _hacer_descarga(self, carpeta: str, desde: date | None, si_existe: str):
         import pythoncom
         pythoncom.CoInitialize()
         try:
             from logic.facs_downloader import DescargadorFacturas
             descargador = DescargadorFacturas(log_callback=self._log)
-            carpeta_guardar = load_config().get("carpeta_trabajo", "")
-            if not carpeta_guardar.strip():
-                self._log("Error: Selecciona una carpeta de trabajo desde el panel superior.")
-                return
-            descargador.descargar_facturas_etapa(
-                carpeta_outlook=self._tf_outlook.value,
-                carpeta_guardar=carpeta_guardar,
-                correo_remitente=self._tf_remitente.value,
+            r = descargador.descargar_facturas_etapa(
+                carpeta_outlook=self._carpeta_outlook,
+                carpeta_guardar=carpeta,
+                correo_remitente=self._remitente,
+                desde=desde,
+                si_existe=si_existe,
             )
+            self._ultima = {
+                "fecha": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                "correos": r.correos,
+                "descargados": r.descargados,
+                "saltados": r.saltados,
+            }
+            self._guardar({"ultima_descarga": self._ultima})
+            self._refrescar_textos()
         except Exception as ex:
             logger.exception("Falló la descarga de facturas desde Outlook")
-            self._mostrar(f"Error: {ex}")
+            self._registro.mostrar(f"Error: {ex}")
         finally:
             pythoncom.CoUninitialize()
-            self._run_btn.disabled = False
+            self._btn_descargar.disabled = False
             try:
-                self.page.update()
+                self._btn_descargar.update()
             except Exception:
                 pass
 
+    # ── Utilidades ────────────────────────────────────────────────────────
+
+    def _guardar(self, cambios: dict):
+        """Guarda solo estas claves, conservando el resto de la configuración."""
+        config = load_config()
+        config.update(cambios)
+        save_config(config)
+
     def _log(self, msg: str):
         """Muestra el mensaje en el panel y lo deja en logs/facret.log."""
-        (logger.error if msg.lstrip().startswith("Error") else logger.info)(msg)
-        self._mostrar(msg)
-
-    def _mostrar(self, msg: str):
-        self._log_column.controls.append(
-            ft.Text(msg, size=12, color=DriveTheme.GREY_800, selectable=True)
-        )
-        try:
-            self._log_column.update()
-        except Exception:
-            pass
-
-    def _clear_log(self, e):
-        self._log_column.controls.clear()
-        self._log_column.update()
+        self._registro.log(msg)
