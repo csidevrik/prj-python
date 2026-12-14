@@ -180,8 +180,9 @@ class ContractsPage:
             self._abrir_formulario(tipo)
 
         chooser = ft.AlertDialog(
-            modal=True,
+            modal=False,
             title=ft.Text("Tipo de servicio", size=T.TEXT_TITLE, color=T.ON_SURFACE),
+            actions=[text_button("close", "Cancelar", lambda _: self.page.close(chooser))],
             content=ft.Column(
                 [ft.ListTile(title=ft.Text(label, size=T.TEXT), on_click=lambda _, t=tipo: choose(t))
                  for tipo, label in (("HOUSING", "Housing"), ("INTERNET", "Internet"), ("DATOS", "Datos"))],
