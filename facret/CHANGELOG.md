@@ -7,6 +7,12 @@ Todos los cambios notables en este proyecto se documentarán en este archivo.
 ## [Unreleased]
 
 ### En Progreso 🚧
+- **Base de datos de servicios y eventos por pago** (14/12/2026) — registro central de todos los servicios del contrato con historial de cambios
+  - `servicios.json` en OneDrive (raíz del contrato): tabla SERVICIOS (cod_serv, tipo, grupo, bandw, ubicacion, f_inicio, f_fin, estado) + tabla EVENTOS_PAGO (qué pasó en cada período: instalaciones, problemas, notas)
+  - **Fase 1A (esta semana):** Formulario en la app para llenar manualmente con P01 y P02 (10 min)
+  - **Fase 1B (cuando esté seguro):** Crear carpetas automáticas y conectar con "Pagos del Contrato"
+  - **Fase 2 (enero):** Extractor PDF para llenar automáticamente desde los informes
+  - Decisión: `docs/decisiones/2026-12-14_base_servicios.md`
 - **Distribución, paso D0: cada cosa en su carpeta de Windows** (02/12/2026) — en un .exe la carpeta del programa es de solo lectura (o temporal), así que nada se escribe ahí
   - `logic/app_paths.py`: único lugar que decide las rutas (`config_dir`, `data_dir`, `log_file`, `etapa_state_file`, `etapa_loads_dir`)
   - Log: `%LOCALAPPDATA%\FACRET\logs\facret.log`, aparte de la configuración. Si no se puede escribir, la app abre igual sin archivo de registro; sin consola (el .exe), no se intenta escribir en ella
