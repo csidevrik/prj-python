@@ -10,6 +10,49 @@ from pathlib import Path
 from typing import Optional, Dict, List, Any
 
 
+DEFAULT_GROUPS = [
+    {
+        "id": "G1",
+        "nombre": "Agencias de mayor afluencia",
+        "categoria": "Enlaces principales",
+        "descripcion": "Enlaces de Internet en general de las agencias de mayor afluencia de la EMOV EP.",
+        "activo": True,
+    },
+    {
+        "id": "G2",
+        "nombre": "Agencias de menor afluencia",
+        "categoria": "Enlaces principales",
+        "descripcion": "Enlaces de Internet y datos de las agencias de menor afluencia.",
+        "activo": True,
+    },
+    {
+        "id": "G3",
+        "nombre": "Matriz, centro de datos y respaldo",
+        "categoria": "Enlaces principales",
+        "descripcion": (
+            "Los enlaces más importantes: Internet de la Matriz (Misicata) y del centro de datos "
+            "(El Cebollar), más el Internet de respaldo, que solo entra en funcionamiento si cae "
+            "el enlace de Misicata."
+        ),
+        "activo": True,
+    },
+    {
+        "id": "G4",
+        "nombre": "Radares",
+        "categoria": "Radares",
+        "descripcion": "Servicios que conectan los radares.",
+        "activo": True,
+    },
+    {
+        "id": "G5",
+        "nombre": "Paradas inteligentes",
+        "categoria": "Paradas inteligentes",
+        "descripcion": "Servicios de las paradas inteligentes.",
+        "activo": True,
+    },
+]
+
+
 class ServicesManager:
     """Gestiona la base de servicios en servicios.json"""
 
@@ -29,6 +72,7 @@ class ServicesManager:
                 r"\EMOVEP-COMP-2026-006-CP\EJECUCION\DATA\servicios.json"
             )
 
+        self.grupos = []
         self.servicios = []
         self.eventos = []
         self.pendientes = []
@@ -49,6 +93,7 @@ class ServicesManager:
             "servicio_inicio": "2026-09-07",
             "servicio_fin": "2029-09-06",
         }
+        self.grupos = [dict(g) for g in DEFAULT_GROUPS]
         self.servicios = []
         self.eventos = []
         self.pendientes = []
@@ -59,6 +104,8 @@ class ServicesManager:
             with open(self.ruta_servicios, "r", encoding="utf-8") as f:
                 data = json.load(f)
             self.metadata = data.get("metadata", {})
+            # Archivos anteriores a la tabla de grupos: se precarga G1–G5
+            self.grupos = data.get("grupos") or [dict(g) for g in DEFAULT_GROUPS]
             self.servicios = data.get("servicios", [])
             self.eventos = data.get("eventos", [])
             self.pendientes = data.get("pendientes", [])
@@ -75,6 +122,7 @@ class ServicesManager:
 
             data = {
                 "metadata": self.metadata,
+                "grupos": self.grupos,
                 "servicios": self.servicios,
                 "eventos": self.eventos,
                 "pendientes": self.pendientes,
@@ -92,8 +140,8 @@ class ServicesManager:
         self,
         cod_serv: str,
         grupo: str,
-        f_inicio: str,
-        f_fin: str,
+        fecha_inicio: str,
+        fecha_fin: str,
         ubicacion: str,
         estado: str = "activo",
         rack: Optional[str] = None,
@@ -110,8 +158,8 @@ class ServicesManager:
             "grupo": grupo,
             "categoria_grupo": self._get_categoria_grupo(grupo),
             "estado": estado,
-            "f_inicio": f_inicio,
-            "f_fin": f_fin,
+            "fecha_inicio": fecha_inicio,
+            "fecha_fin": fecha_fin,
             "detalles": {
                 "ubicacion": ubicacion,
                 "rack": rack,
@@ -128,22 +176,18 @@ class ServicesManager:
         self,
         cod_serv: str,
         grupo: str,
-        f_inicio: str,
-        f_fin: str,
+        fecha_inicio: str,
+        fecha_fin: str,
         bandwidth: str,
-        extremo_a_nombre: str,
-        extremo_a_ubicacion: str,
-        extremo_b_nombre: str,
-        extremo_b_ubicacion: str,
+        agencia: str,
+        ubicacion: str,
         estado: str = "activo",
         sdwan: bool = False,
-        extremo_a_ip: Optional[str] = None,
-        extremo_a_gps: Optional[str] = None,
-        extremo_b_ip: Optional[str] = None,
-        extremo_b_gps: Optional[str] = None,
+        ip_publica: Optional[str] = None,
+        gps: Optional[str] = None,
         notas: Optional[str] = None,
     ) -> tuple[bool, str]:
-        """Agrega un servicio de INTERNET."""
+        """Agrega un servicio de INTERNET: una sola ubicación (como EnlaceInternet en models.py)."""
         if self._cod_existe(cod_serv):
             return False, f"Código {cod_serv} ya existe"
 
@@ -153,23 +197,15 @@ class ServicesManager:
             "grupo": grupo,
             "categoria_grupo": self._get_categoria_grupo(grupo),
             "estado": estado,
-            "f_inicio": f_inicio,
-            "f_fin": f_fin,
+            "fecha_inicio": fecha_inicio,
+            "fecha_fin": fecha_fin,
             "detalles": {
                 "bandwidth": bandwidth,
                 "sdwan": sdwan,
-                "extremo_a": {
-                    "nombre": extremo_a_nombre,
-                    "ubicacion": extremo_a_ubicacion,
-                    "ip_publica": extremo_a_ip,
-                    "gps": extremo_a_gps,
-                },
-                "extremo_b": {
-                    "nombre": extremo_b_nombre,
-                    "ubicacion": extremo_b_ubicacion,
-                    "ip_publica": extremo_b_ip,
-                    "gps": extremo_b_gps,
-                },
+                "agencia": agencia,
+                "ubicacion": ubicacion,
+                "ip_publica": ip_publica,
+                "gps": gps,
             },
             "notas": notas,
             "fecha_creacion": datetime.now().isoformat(),
@@ -177,11 +213,9 @@ class ServicesManager:
 
         self.servicios.append(servicio)
 
-        # Agregar pendientes si falta IP
-        if not extremo_a_ip:
-            self._add_pendiente("IP_PUBLICA", cod_serv, f"Falta IP pública extremo A")
-        if not extremo_b_ip:
-            self._add_pendiente("IP_PUBLICA", cod_serv, f"Falta IP pública extremo B")
+        # La IP pública es opcional: si falta, queda como pendiente
+        if not ip_publica:
+            self._add_pendiente("IP_PUBLICA", cod_serv, "Falta IP pública")
 
         return True, f"INTERNET {cod_serv} agregado"
 
@@ -189,8 +223,8 @@ class ServicesManager:
         self,
         cod_serv: str,
         grupo: str,
-        f_inicio: str,
-        f_fin: str,
+        fecha_inicio: str,
+        fecha_fin: str,
         bandwidth: str,
         extremo_a_ubicacion: str,
         extremo_b_ubicacion: str,
@@ -211,8 +245,8 @@ class ServicesManager:
             "grupo": grupo,
             "categoria_grupo": self._get_categoria_grupo(grupo),
             "estado": estado,
-            "f_inicio": f_inicio,
-            "f_fin": f_fin,
+            "fecha_inicio": fecha_inicio,
+            "fecha_fin": fecha_fin,
             "detalles": {
                 "bandwidth": bandwidth,
                 "tipo_enlace": tipo_enlace,
@@ -293,16 +327,18 @@ class ServicesManager:
         """Verifica si el código ya existe."""
         return any(s["cod_serv"] == cod_serv for s in self.servicios)
 
+    def get_groups(self, only_active: bool = True) -> List[Dict]:
+        """Devuelve la tabla de grupos (por defecto solo los activos)."""
+        return [g for g in self.grupos if g.get("activo", True) or not only_active]
+
+    def get_group(self, group_id: str) -> Optional[Dict]:
+        """Devuelve el grupo con ese id, o None."""
+        return next((g for g in self.grupos if g["id"] == group_id), None)
+
     def _get_categoria_grupo(self, grupo: str) -> str:
-        """Devuelve la categoría jerárquica según el grupo."""
-        categorias = {
-            "G1": "Enlaces principales",
-            "G2": "Enlaces principales",
-            "G3": "Enlaces principales",
-            "G4": "Radares",
-            "G5": "Paradas inteligentes",
-        }
-        return categorias.get(grupo, "Otros")
+        """Devuelve la categoría del grupo, tomada de la tabla de grupos."""
+        group = self.get_group(grupo)
+        return group["categoria"] if group else "Otros"
 
     def _add_pendiente(self, tipo: str, cod_serv: str, descripcion: str):
         """Agrega un pendiente a la lista."""

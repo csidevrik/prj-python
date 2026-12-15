@@ -64,14 +64,16 @@ components/
 ├── settings_form.py           # piezas genéricas de Configuración: setting_row, settings_group
 ├── about_window.py            # ventana flotante "Acerca de FACRET" (menú "…" del pie): versión, rutas, créditos, "Copiar datos"
 ├── info_hint.py               # InfoHint: ficha de descripción a la derecha de una fila (en vez del tooltip, para textos largos)
-├── panel.py                   # estilo compacto: page_header, two_column_page, single_column_page, títulos, action_row, key_value_row, stat_tile, botones, search_box, ActivityLog, floating_window (FUI)
+├── panel.py                   # estilo compacto: page_header, two_column_page, single_column_page, títulos, action_row, key_value_row, stat_tile, botones, search_box, form_field, form_dropdown, ActivityLog, floating_window (FUI)
+├── hud_select.py              # HudSelect: selector con lista angosta y ficha HUD de descripción al pasar el cursor (grupos G1–G5)
+├── services_form.py           # formularios flotantes Housing, Internet y Datos del contrato nuevo (guardan en servicios.json)
 └── outlook_folder_picker.py   # árbol de carpetas de Outlook en una ventana flotante (usa logic/outlook_service)
 
 pages/
 ├── home_page.py               # página principal
 ├── facs_downloader_page.py    # descarga de adjuntos desde Outlook
 ├── facs_manager_page.py       # procesamiento de XML → facturas.csv / .json
-└── contracts_page.py          # tabla de contratos y servicios
+└── contracts_page.py          # tabla de contratos y servicios del contrato anterior (contracts/*.json) + botón "Administrador de Servicios" (formularios que guardan en servicios.json, contrato nuevo; fuente aparte, aún sin mostrarse en la tabla)
 ```
 
 **Principio:** un componente = un concepto. Cada página es independiente y tiene `__init__(page)` y `build()`.
@@ -96,6 +98,7 @@ logic/
 ├── outlook_reader.py          # lee FACS en Outlook y mueve correos
 ├── contracts_loader.py        # carga contratos y resuelve referencias
 ├── contracts_writer.py        # actualiza servicios en JSON
+├── services_manager.py        # servicios.json del contrato nuevo (OneDrive): grupos, servicios, eventos, pendientes. Fuente distinta de contracts_loader
 ├── incidentes_repo.py         # incidentes en MongoDB (plan, ver docs/contratos/)
 ├── etapa_reglas.py            # IVA, parser de valores, normalización de facturas
 ├── etapa_csv.py               # lee facturas.csv como FacturaPago

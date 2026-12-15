@@ -2,14 +2,22 @@
 
 **Objetivo:** Crear `servicios.json` en OneDrive con todos los servicios de P01 y P02 + eventos.  
 **Tiempo estimado:** 10 minutos de entrada de datos + 2 horas de código  
-**Estado:** En progreso
+**Estado:** En progreso (rama `facreto-servicios`)
+
+> **Nota del 2026-12-15: el diseño cambió respecto a este plan.** El estado vigente está en
+> [decisiones/2026-12-14_base_servicios.md](decisiones/2026-12-14_base_servicios.md). Lo que ya no coincide:
+> - **Ruta:** `servicios.json` va en `...\EMOVEP-COMP-2026-006-CP\EJECUCION\DATA\`, no en la raíz del contrato.
+> - **No hay página nueva** `services_manager_page.py` ni opción de menú: los formularios (Housing, Internet, Datos, uno por tipo) se abren como ventanas flotantes desde **Contratos ETAPA → Administrador de Servicios**.
+> - **Contratos ETAPA sigue mostrando el contrato anterior de 23 enlaces** (`contracts/*.json`); lo que se guarda en `servicios.json` no aparece en esa tabla todavía.
+> - Los **grupos** son una tabla aparte dentro de `servicios.json`, y **Internet tiene una sola ubicación** (solo Datos tiene extremo A y B).
+> - Las fechas se llaman `fecha_inicio` y `fecha_fin`.
 
 ---
 
 ## Paso 1: Crear el archivo `servicios.json` en OneDrive
 
-**Ubicación:** Raíz del contrato, al lado de las carpetas `P01_...`, `P02_...`, etc.  
-**Ruta:** `C:\Users\csigua\OneDrive\2A-JOB02-EMOVEP\2026\CONTRATOS\CONTRACTUAL\EMOVEP-COMP-2026-03\servicios.json`
+**Ubicación:** carpeta `EJECUCION\DATA` del contrato.  
+**Ruta:** `C:\Users\csigua\OneDrive\2A-JOB02-EMOVEP\2026\CONTRATOS\CONTRACTUAL\EMOVEP-COMP-2026-006-CP\EJECUCION\DATA\servicios.json`
 
 **Estructura inicial (vacío):**
 ```json

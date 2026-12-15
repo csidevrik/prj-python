@@ -317,6 +317,39 @@ def floating_window(page: ft.Page, title: str, subtitle: ft.Control | str, body:
     return dlg
 
 
+def _field_style() -> dict:
+    """Estilo común de los campos de formulario: borde fino como el buscador, etiqueta flotante."""
+    return dict(
+        border=ft.InputBorder.OUTLINE,
+        border_color=T.OUTLINE,
+        focused_border_color=T.PRIMARY,
+        border_radius=T.RADIUS,
+        text_size=T.TEXT,
+        label_style=ft.TextStyle(size=T.TEXT, color=T.ON_SURFACE_VARIANT),
+        hint_style=ft.TextStyle(size=T.TEXT_SMALL, color=T.ON_SURFACE_VARIANT),
+        content_padding=ft.padding.symmetric(horizontal=T.SPACE_M, vertical=T.SPACE_S),
+        dense=True,
+    )
+
+
+def form_field(label: str, hint: str = "", multiline: bool = False, **kwargs) -> ft.TextField:
+    """Campo de texto de formulario con el estilo del buscador (borde fino, etiqueta flotante)."""
+    return ft.TextField(
+        label=label, hint_text=hint,
+        multiline=multiline, min_lines=3 if multiline else 1, max_lines=5 if multiline else 1,
+        **_field_style(), **kwargs,
+    )
+
+
+def form_dropdown(label: str, options: list[str], **kwargs) -> ft.Dropdown:
+    """Lista desplegable de formulario con el mismo estilo que `form_field`."""
+    return ft.Dropdown(
+        label=label,
+        options=[ft.dropdown.Option(opt, text_style=ft.TextStyle(size=T.TEXT)) for opt in options],
+        **_field_style(), **kwargs,
+    )
+
+
 def search_box(hint: str, on_change, filled: bool = False, height: int = 32) -> tuple[ft.Container, ft.TextField]:
     """Buscador con la lupa siempre visible (el `prefix` de Flet solo se ve con foco).
 

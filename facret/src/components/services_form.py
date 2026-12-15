@@ -5,6 +5,8 @@ Componentes reutilizables para Contratos ETAPA
 
 import flet as ft
 from typing import Callable, Optional
+from components.hud_select import HudOption, HudSelect
+from components.panel import form_dropdown, form_field, text_button
 from config.theme import AppTheme as T
 from logic.services_manager import ServicesManager
 
@@ -20,78 +22,48 @@ class ServiceFormContainer(ft.Container):
         self.padding = 20
         self.border_radius = 10
 
-    def _build_header(self, titulo: str) -> ft.Row:
-        """Encabezado con título y botón cerrar."""
-        return ft.Row(
-            [
-                ft.Text(titulo, size=18, weight="bold"),
-                ft.IconButton(
-                    ft.Icons.CLOSE,
-                    on_click=lambda e: self.on_close(),
-                ),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-        )
-
     def _build_text_field(
         self, label: str, hint: str = "", required: bool = False, multiline: bool = False
     ) -> ft.TextField:
-        """Crea un campo de texto estándar."""
-        return ft.TextField(
-            label=label,
-            hint_text=hint,
-            border="underline",
-            filled=True,
-            multiline=multiline,
-            min_lines=1 if not multiline else 3,
-            max_lines=1 if not multiline else 5,
-        )
+        """Campo de texto con el estilo de la app (components/panel.py)."""
+        return form_field(label, hint, multiline=multiline)
 
     def _build_dropdown(self, label: str, options: list) -> ft.Dropdown:
-        """Crea un dropdown estándar."""
-        return ft.Dropdown(
-            label=label,
-            options=[ft.dropdown.Option(opt) for opt in options],
-            border="underline",
-            filled=True,
-        )
+        """Lista desplegable con el estilo de la app (components/panel.py)."""
+        return form_dropdown(label, options)
+
+    def _build_group_select(self) -> HudSelect:
+        """Selector de grupos leído de la tabla `grupos`; al pasar por una opción muestra su ficha."""
+        return HudSelect("Grupo", [
+            HudOption(g["id"], g["nombre"], g["descripcion"], g["categoria"])
+            for g in self.manager.get_groups()
+        ])
+
+    def _build_basic_rows(self) -> list[ft.Control]:
+        """Filas de datos básicos compartidas: grupo (en su fila, porque su ficha se despliega al lado),
+        y estado + fechas."""
+        self.estado.expand = True
+        self.fecha_inicio.expand = True
+        self.fecha_fin.expand = True
+        return [
+            ft.Row([self.grupo]),
+            ft.Row([self.estado, self.fecha_inicio, self.fecha_fin], spacing=10),
+        ]
 
     def _build_date_field(self, label: str) -> ft.TextField:
         """Campo de fecha (formato YYYY-MM-DD)."""
-        return ft.TextField(
-            label=label,
-            hint_text="YYYY-MM-DD",
-            border="underline",
-            filled=True,
+        return form_field(label, "YYYY-MM-DD")
+
+    def _build_button_row(self, guardar_callback: Callable):
+        """Fila de botones Guardar/Cancelar, los mismos botones de la app (`text_button`)."""
+        return ft.Row(
+            [
+                text_button("save", "Guardar", guardar_callback),
+                text_button("close", "Cancelar", lambda e: self.on_close()),
+            ],
+            alignment=ft.MainAxisAlignment.END,
+            spacing=T.SPACE_S,
         )
-
-    def _build_button_row(self, guardar_callback: Callable, mostrar_siguiente: bool = True):
-        """Fila de botones Guardar/Cancelar/Siguiente."""
-        botones = [
-            ft.ElevatedButton(
-                "Guardar",
-                on_click=guardar_callback,
-                width=120,
-            ),
-            ft.TextButton(
-                "Cancelar",
-                on_click=lambda e: self.on_close(),
-                width=120,
-            ),
-        ]
-        if mostrar_siguiente:
-            botones.append(
-                ft.TextButton(
-                    "Siguiente →",
-                    on_click=lambda e: self._mostrar_siguiente(),
-                    width=120,
-                )
-            )
-        return ft.Row(botones, alignment=ft.MainAxisAlignment.CENTER, spacing=10)
-
-    def _mostrar_siguiente(self):
-        """Placeholder para ir al siguiente formulario."""
-        pass
 
 
 class HousingForm(ServiceFormContainer):
@@ -105,10 +77,10 @@ class HousingForm(ServiceFormContainer):
         """Construye la interfaz del formulario."""
         # Campos
         self.cod_serv = self._build_text_field("Código servicio", "ej: HOU00013")
-        self.grupo = self._build_dropdown("Grupo", ["G1", "G2", "G3", "G4", "G5"])
+        self.grupo = self._build_group_select()
         self.estado = self._build_dropdown("Estado", ["activo", "inactivo", "suspendido"])
-        self.f_inicio = self._build_date_field("Fecha inicio")
-        self.f_fin = self._build_date_field("Fecha fin")
+        self.fecha_inicio = self._build_date_field("Fecha inicio")
+        self.fecha_fin = self._build_date_field("Fecha fin")
 
         self.ubicacion = self._build_text_field(
             "Ubicación del housing",
@@ -126,8 +98,7 @@ class HousingForm(ServiceFormContainer):
             [
                 ft.Text("DATOS BÁSICOS", size=14, weight="bold"),
                 self.cod_serv,
-                ft.Row([self.grupo, self.estado], spacing=10),
-                ft.Row([self.f_inicio, self.f_fin], spacing=10),
+                *self._build_basic_rows(),
                 ft.Divider(),
                 ft.Text("UBICACIÓN DEL HOUSING", size=14, weight="bold"),
                 self.ubicacion,
@@ -143,15 +114,15 @@ class HousingForm(ServiceFormContainer):
     def _guardar(self, e):
         """Valida y guarda el servicio."""
         # Validación básica
-        if not self.cod_serv.value or not self.grupo.value or not self.f_inicio.value:
+        if not self.cod_serv.value or not self.grupo.value or not self.fecha_inicio.value:
             ft.snack_bar = ft.SnackBar(ft.Text("Llena los campos obligatorios"))
             return
 
         exito, msg = self.manager.add_housing(
             cod_serv=self.cod_serv.value,
             grupo=self.grupo.value,
-            f_inicio=self.f_inicio.value,
-            f_fin=self.f_fin.value,
+            fecha_inicio=self.fecha_inicio.value,
+            fecha_fin=self.fecha_fin.value,
             ubicacion=self.ubicacion.value,
             estado=self.estado.value or "activo",
             rack=self.rack.value or None,
@@ -171,8 +142,8 @@ class HousingForm(ServiceFormContainer):
         self.cod_serv.value = ""
         self.grupo.value = None
         self.estado.value = None
-        self.f_inicio.value = ""
-        self.f_fin.value = ""
+        self.fecha_inicio.value = ""
+        self.fecha_fin.value = ""
         self.ubicacion.value = ""
         self.rack.value = ""
         self.u_fisica.value = ""
@@ -180,7 +151,7 @@ class HousingForm(ServiceFormContainer):
 
 
 class InternetForm(ServiceFormContainer):
-    """Formulario para servicios de INTERNET."""
+    """Formulario para servicios de INTERNET: una sola ubicación (agencia), no dos extremos."""
 
     def __init__(self, manager: ServicesManager, on_save: Callable, on_close: Callable):
         super().__init__(manager, on_save, on_close)
@@ -190,46 +161,22 @@ class InternetForm(ServiceFormContainer):
         """Construye la interfaz del formulario."""
         # Datos básicos
         self.cod_serv = self._build_text_field("Código servicio", "ej: I0247963")
-        self.grupo = self._build_dropdown("Grupo", ["G1", "G2", "G3", "G4", "G5"])
+        self.grupo = self._build_group_select()
         self.estado = self._build_dropdown("Estado", ["activo", "inactivo", "suspendido"])
-        self.f_inicio = self._build_date_field("Fecha inicio")
-        self.f_fin = self._build_date_field("Fecha fin")
+        self.fecha_inicio = self._build_date_field("Fecha inicio")
+        self.fecha_fin = self._build_date_field("Fecha fin")
 
         # Características
         self.bandwidth = self._build_text_field("Bandwidth", "ej: 25 MBPS")
         self.sdwan = ft.Checkbox(label="SDWAN activo", value=False)
-        self.categoria = self._build_dropdown(
-            "Categoría grupo",
-            ["Enlaces principales", "Radares", "Paradas inteligentes"],
-        )
 
-        # Extremo A
-        self.extremo_a_nombre = self._build_text_field(
-            "Extremo A - Nombre", "ej: CAPULISPAMBA"
+        # Ubicación (una sola)
+        self.agencia = self._build_text_field("Agencia", "ej: CAPULISPAMBA")
+        self.ubicacion = self._build_text_field(
+            "Ubicación/Dirección", "ej: Calle X, Sector Y (puede quedar por revisar)"
         )
-        self.extremo_a_ubicacion = self._build_text_field(
-            "Extremo A - Ubicación/Dirección", "ej: Calle X, Sector Y"
-        )
-        self.extremo_a_ip = self._build_text_field(
-            "Extremo A - IP pública", "(vacío/pendiente)"
-        )
-        self.extremo_a_gps = self._build_text_field(
-            "Extremo A - Coordenadas GPS", "(vacío/pendiente)"
-        )
-
-        # Extremo B
-        self.extremo_b_nombre = self._build_text_field(
-            "Extremo B - Nombre", "ej: ETAPA EP"
-        )
-        self.extremo_b_ubicacion = self._build_text_field(
-            "Extremo B - Ubicación/Dirección", "ej: Central ETAPA"
-        )
-        self.extremo_b_ip = self._build_text_field(
-            "Extremo B - IP pública", "(vacío/pendiente)"
-        )
-        self.extremo_b_gps = self._build_text_field(
-            "Extremo B - Coordenadas GPS", "(vacío/pendiente)"
-        )
+        self.ip_publica = self._build_text_field("IP pública", "(opcional)")
+        self.gps = self._build_text_field("Coordenadas GPS", "(opcional)")
 
         # Notas
         self.notas = self._build_text_field(
@@ -243,25 +190,17 @@ class InternetForm(ServiceFormContainer):
             [
                 ft.Text("DATOS BÁSICOS", size=14, weight="bold"),
                 self.cod_serv,
-                ft.Row([self.grupo, self.estado], spacing=10),
-                ft.Row([self.f_inicio, self.f_fin], spacing=10),
+                *self._build_basic_rows(),
                 ft.Divider(),
                 ft.Text("CARACTERÍSTICA DEL SERVICIO", size=14, weight="bold"),
                 self.bandwidth,
                 self.sdwan,
-                self.categoria,
                 ft.Divider(),
-                ft.Text("EXTREMO A (Origen/Agencia)", size=14, weight="bold"),
-                self.extremo_a_nombre,
-                self.extremo_a_ubicacion,
-                self.extremo_a_ip,
-                self.extremo_a_gps,
-                ft.Divider(),
-                ft.Text("EXTREMO B (Destino/Proveedor)", size=14, weight="bold"),
-                self.extremo_b_nombre,
-                self.extremo_b_ubicacion,
-                self.extremo_b_ip,
-                self.extremo_b_gps,
+                ft.Text("UBICACIÓN", size=14, weight="bold"),
+                self.agencia,
+                self.ubicacion,
+                self.ip_publica,
+                self.gps,
                 ft.Divider(),
                 ft.Text("NOTAS/OBSERVACIONES", size=14, weight="bold"),
                 self.notas,
@@ -277,9 +216,8 @@ class InternetForm(ServiceFormContainer):
         if (
             not self.cod_serv.value
             or not self.grupo.value
-            or not self.f_inicio.value
-            or not self.extremo_a_nombre.value
-            or not self.extremo_b_nombre.value
+            or not self.fecha_inicio.value
+            or not self.agencia.value
         ):
             # Mostrar error
             return
@@ -287,17 +225,13 @@ class InternetForm(ServiceFormContainer):
         exito, msg = self.manager.add_internet(
             cod_serv=self.cod_serv.value,
             grupo=self.grupo.value,
-            f_inicio=self.f_inicio.value,
-            f_fin=self.f_fin.value,
+            fecha_inicio=self.fecha_inicio.value,
+            fecha_fin=self.fecha_fin.value,
             bandwidth=self.bandwidth.value or "—",
-            extremo_a_nombre=self.extremo_a_nombre.value,
-            extremo_a_ubicacion=self.extremo_a_ubicacion.value,
-            extremo_a_ip=self.extremo_a_ip.value or None,
-            extremo_a_gps=self.extremo_a_gps.value or None,
-            extremo_b_nombre=self.extremo_b_nombre.value,
-            extremo_b_ubicacion=self.extremo_b_ubicacion.value,
-            extremo_b_ip=self.extremo_b_ip.value or None,
-            extremo_b_gps=self.extremo_b_gps.value or None,
+            agencia=self.agencia.value,
+            ubicacion=self.ubicacion.value or "",
+            ip_publica=self.ip_publica.value or None,
+            gps=self.gps.value or None,
             estado=self.estado.value or "activo",
             sdwan=self.sdwan.value,
             notas=self.notas.value or None,
@@ -313,18 +247,14 @@ class InternetForm(ServiceFormContainer):
         self.cod_serv.value = ""
         self.grupo.value = None
         self.estado.value = None
-        self.f_inicio.value = ""
-        self.f_fin.value = ""
+        self.fecha_inicio.value = ""
+        self.fecha_fin.value = ""
         self.bandwidth.value = ""
         self.sdwan.value = False
-        self.extremo_a_nombre.value = ""
-        self.extremo_a_ubicacion.value = ""
-        self.extremo_a_ip.value = ""
-        self.extremo_a_gps.value = ""
-        self.extremo_b_nombre.value = ""
-        self.extremo_b_ubicacion.value = ""
-        self.extremo_b_ip.value = ""
-        self.extremo_b_gps.value = ""
+        self.agencia.value = ""
+        self.ubicacion.value = ""
+        self.ip_publica.value = ""
+        self.gps.value = ""
         self.notas.value = ""
 
 
@@ -339,16 +269,13 @@ class DatosForm(ServiceFormContainer):
         """Construye la interfaz del formulario."""
         # Datos básicos
         self.cod_serv = self._build_text_field("Código servicio", "ej: RDD02300")
-        self.grupo = self._build_dropdown("Grupo", ["G1", "G2", "G3", "G4", "G5"])
+        self.grupo = self._build_group_select()
         self.estado = self._build_dropdown("Estado", ["activo", "inactivo", "suspendido"])
-        self.f_inicio = self._build_date_field("Fecha inicio")
-        self.f_fin = self._build_date_field("Fecha fin")
+        self.fecha_inicio = self._build_date_field("Fecha inicio")
+        self.fecha_fin = self._build_date_field("Fecha fin")
 
         # Características
         self.bandwidth = self._build_text_field("Bandwidth", "ej: 50 MBPS")
-        self.categoria = self._build_dropdown(
-            "Categoría grupo", ["Enlaces principales", "Radares", "Paradas inteligentes"]
-        )
         self.tipo_enlace = self._build_dropdown(
             "Tipo de enlace", ["Punto a punto", "Multipunto", "MPLS"]
         )
@@ -380,12 +307,10 @@ class DatosForm(ServiceFormContainer):
             [
                 ft.Text("DATOS BÁSICOS", size=14, weight="bold"),
                 self.cod_serv,
-                ft.Row([self.grupo, self.estado], spacing=10),
-                ft.Row([self.f_inicio, self.f_fin], spacing=10),
+                *self._build_basic_rows(),
                 ft.Divider(),
                 ft.Text("CARACTERÍSTICA DEL SERVICIO", size=14, weight="bold"),
                 self.bandwidth,
-                self.categoria,
                 self.tipo_enlace,
                 ft.Divider(),
                 ft.Text("EXTREMO A (Origen)", size=14, weight="bold", color=T.ERROR),
@@ -401,7 +326,7 @@ class DatosForm(ServiceFormContainer):
                 ft.Text("NOTAS/OBSERVACIONES", size=14, weight="bold"),
                 self.notas,
                 ft.Divider(),
-                self._build_button_row(self._guardar, mostrar_siguiente=True),
+                self._build_button_row(self._guardar),
             ],
             spacing=10,
             scroll=ft.ScrollMode.AUTO,
@@ -412,7 +337,7 @@ class DatosForm(ServiceFormContainer):
         if (
             not self.cod_serv.value
             or not self.grupo.value
-            or not self.f_inicio.value
+            or not self.fecha_inicio.value
             or not self.extremo_a_ubicacion.value
         ):
             return
@@ -420,8 +345,8 @@ class DatosForm(ServiceFormContainer):
         exito, msg = self.manager.add_datos(
             cod_serv=self.cod_serv.value,
             grupo=self.grupo.value,
-            f_inicio=self.f_inicio.value,
-            f_fin=self.f_fin.value,
+            fecha_inicio=self.fecha_inicio.value,
+            fecha_fin=self.fecha_fin.value,
             bandwidth=self.bandwidth.value or "—",
             extremo_a_ubicacion=self.extremo_a_ubicacion.value,
             extremo_b_ubicacion=self.extremo_b_ubicacion.value,
@@ -443,8 +368,8 @@ class DatosForm(ServiceFormContainer):
         self.cod_serv.value = ""
         self.grupo.value = None
         self.estado.value = None
-        self.f_inicio.value = ""
-        self.f_fin.value = ""
+        self.fecha_inicio.value = ""
+        self.fecha_fin.value = ""
         self.bandwidth.value = ""
         self.extremo_a_ubicacion.value = ""
         self.extremo_a_vlan.value = ""
