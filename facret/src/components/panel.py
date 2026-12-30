@@ -332,20 +332,56 @@ def _field_style() -> dict:
     )
 
 
-def form_field(label: str, hint: str = "", multiline: bool = False, **kwargs) -> ft.TextField:
-    """Campo de texto de formulario con el estilo del buscador (borde fino, etiqueta flotante)."""
-    return ft.TextField(
+def form_field(label: str, hint: str = "", multiline: bool = False, formatter=None, validator=None,
+               required: bool = False, **kwargs) -> ft.TextField:
+    """Campo de texto de formulario con el estilo del buscador (borde fino, etiqueta flotante).
+
+    - `formatter(texto) -> texto`: limpia lo escrito mientras se escribe: quita lo no permitido y pone los
+      guiones de la fecha. Se hace en Python y no con `ft.InputFilter`, porque ese filtro del cliente
+      impedía borrar el último carácter del campo.
+    - `validator(texto) -> mensaje | None`: se revisa al salir del campo y al guardar; el mensaje sale debajo.
+    - `required`: vacío cuenta como error ("Obligatorio") al guardar.
+    Para revisar varios campos a la vez, ver `check_field`.
+    """
+    field = ft.TextField(
         label=label, hint_text=hint,
         multiline=multiline, min_lines=3 if multiline else 1, max_lines=5 if multiline else 1,
         **_field_style(), **kwargs,
     )
+    field.data = {"validator": validator, "required": required}
+
+    def on_change(e):
+        if formatter:
+            field.value = formatter(field.value or "")
+        field.error_text = None   # el error se vuelve a calcular al salir del campo
+        field.update()
+
+    field.on_change = on_change
+    field.on_blur = lambda e: check_field(field)
+    return field
+
+
+def check_field(field: ft.TextField) -> bool:
+    """Revisa un campo creado con `form_field`: pone o quita el mensaje de error y dice si está bien."""
+    cfg = field.data if isinstance(field.data, dict) else {}
+    value = (field.value or "").strip()
+    error = None
+    if not value:
+        if cfg.get("required"):
+            error = "Obligatorio"
+    elif cfg.get("validator"):
+        error = cfg["validator"](value)
+    field.error_text = error
+    if field.page:
+        field.update()
+    return error is None
 
 
 def form_dropdown(label: str, options: list[str], **kwargs) -> ft.Dropdown:
     """Lista desplegable de formulario con el mismo estilo que `form_field`."""
     return ft.Dropdown(
         label=label,
-        options=[ft.dropdown.Option(opt, text_style=ft.TextStyle(size=T.TEXT)) for opt in options],
+        options=[ft.dropdown.Option(opt) for opt in options],
         **_field_style(), **kwargs,
     )
 

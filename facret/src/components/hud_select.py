@@ -49,6 +49,7 @@ class HudSelect(ft.Column):
         self._on_change = on_change
         self._value: Optional[str] = None
         self._open = False
+        self._error = False
 
         self._field = ft.Container(
             height=_FIELD_H, width=width, padding=ft.padding.symmetric(horizontal=T.SPACE_M),
@@ -122,8 +123,11 @@ class HudSelect(ft.Column):
             [text, arrow], alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
         )
-        # Mismo borde que los campos de formulario (panel.form_field): fino, y primario con foco
-        self._field.border = ft.border.all(2 if self._open else 1, T.PRIMARY if self._open else T.OUTLINE)
+        # Mismo borde que los campos de formulario (panel.form_field): fino, primario con foco, rojo con error
+        if self._error and not self._open:
+            self._field.border = ft.border.all(1, T.ERROR)
+        else:
+            self._field.border = ft.border.all(2 if self._open else 1, T.PRIMARY if self._open else T.OUTLINE)
 
     def _render_tip(self, idx: int):
         opt = self._options[idx]
@@ -183,8 +187,16 @@ class HudSelect(ft.Column):
             self._style_rows(None)
             self.update()
 
+    def set_error(self, error: bool):
+        """Marca el campo con borde rojo (por ejemplo, un obligatorio sin elegir)."""
+        self._error = error
+        self._render_field()
+        if self.page:
+            self.update()
+
     def _select(self, idx: int):
         self._value = self._options[idx].id
+        self._error = False
         self._open = False
         self._panel.visible = False
         self._side.visible = False

@@ -98,6 +98,13 @@ class ServicesManager:
         self.eventos = []
         self.pendientes = []
 
+    def reload(self):
+        """Vuelve al estado guardado en disco (descarta lo agregado en memoria que no se pudo guardar)."""
+        if os.path.exists(self.ruta_servicios):
+            self._load()
+        else:
+            self._init_estructura()
+
     def _load(self):
         """Lee servicios.json desde OneDrive."""
         try:
