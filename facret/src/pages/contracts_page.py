@@ -7,6 +7,7 @@ from components.icon import icon
 from components.helpers import build_stat_chip
 from components.panel import (floating_window, fui_label, group_separator, icon_button, key_value_row,
                               page_header, panel_title, search_box, single_column_page, text_button)
+from components.catalog_forms import ContratoForm, ProveedorForm, UbicacionForm
 from components.services_form import DatosForm, HousingForm, InternetForm
 from logic.contracts_loader import load_servicios_flat
 from logic.contracts_writer import update_servicio, add_evento
@@ -370,18 +371,32 @@ class ContractsPage:
 
     # ── Administrador de servicios (servicios.json del contrato nuevo) ─────
 
+    # Formularios del administrador: clave → (texto de la lista, título de la ventana, formulario, alto)
+    _FORMS = {
+        "HOUSING": ("Housing", "Nuevo servicio: Housing", HousingForm, 640),
+        "INTERNET": ("Internet", "Nuevo servicio: Internet", InternetForm, 640),
+        "DATOS": ("Datos", "Nuevo servicio: Datos", DatosForm, 640),
+        "PROVEEDOR": ("Proveedor", "Nuevo proveedor", ProveedorForm, 560),
+        "CONTRATO": ("Contrato", "Nuevo contrato", ContratoForm, 680),
+        "UBICACION": ("Ubicación", "Nueva ubicación", UbicacionForm, 600),
+    }
+
     def _open_service_manager(self, e):
-        """Selector del tipo de servicio a registrar; luego abre su formulario flotante."""
-        def choose(tipo: str):
+        """Selector de lo que se va a registrar (servicio o catálogo); luego abre su formulario flotante."""
+        def choose(key: str):
             self.page.close(chooser)
-            self._open_service_form(tipo)
+            self._open_service_form(key)
+
+        def tile(key: str) -> ft.ListTile:
+            return ft.ListTile(title=ft.Text(self._FORMS[key][0], size=T.TEXT),
+                               on_click=lambda _, k=key: choose(k))
 
         chooser = ft.AlertDialog(
             modal=False,
-            title=ft.Text("Tipo de servicio", size=T.TEXT_TITLE, color=T.ON_SURFACE),
+            title=ft.Text("Administrador de Servicios", size=T.TEXT_TITLE, color=T.ON_SURFACE),
             content=ft.Column(
-                [ft.ListTile(title=ft.Text(label, size=T.TEXT), on_click=lambda _, t=tipo: choose(t))
-                 for tipo, label in (("HOUSING", "Housing"), ("INTERNET", "Internet"), ("DATOS", "Datos"))],
+                [fui_label("Servicios"), *(tile(k) for k in ("HOUSING", "INTERNET", "DATOS")),
+                 fui_label("Catálogos"), *(tile(k) for k in ("UBICACION", "PROVEEDOR", "CONTRATO"))],
                 tight=True,
             ),
             actions=[text_button("close", "Cancelar", lambda _: self.page.close(chooser))],
@@ -390,8 +405,8 @@ class ContractsPage:
         )
         self.page.open(chooser)
 
-    def _open_service_form(self, tipo: str):
-        forms = {"HOUSING": HousingForm, "INTERNET": InternetForm, "DATOS": DatosForm}
+    def _open_service_form(self, key: str):
+        _, title, form_class, height = self._FORMS[key]
         dialog = None
 
         def close():
@@ -401,10 +416,10 @@ class ContractsPage:
             close()
             self.page.open(ft.SnackBar(ft.Text(mensaje)))
 
-        form = forms[tipo](ServicesManager(), saved, close)
+        form = form_class(ServicesManager(), saved, close)
         dialog = floating_window(
-            self.page, f"Nuevo servicio: {tipo.capitalize()}", "Contrato", form,
-            footer=ft.Container(), width=560, height=640,
+            self.page, title, "Contrato", form,
+            footer=ft.Container(), width=560, height=height,
         )
         self.page.open(dialog)
 

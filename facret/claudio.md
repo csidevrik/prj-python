@@ -116,6 +116,7 @@ La cumple sola la prueba `tests/test_no_hardcoded_colors.py`: si alguien escribe
 | 2026-11-26 | Carga en Pago Empresas: lotes de 10 y mejoras pendientes A a H | En uso | [etapa/cargar_facturas.md](docs/etapa/cargar_facturas.md), secciones 5 y 6 |
 | 2026-12-02 | Distribución: .exe en GitHub Releases, CI/CD y aviso de actualizaciones (pasos A a G) | En curso (A y B hechos) | [decisiones/2026-12-02_distribucion.md](docs/decisiones/2026-12-02_distribucion.md) |
 | 2026-12-14 | Base de datos de servicios y eventos por pago. En la rama `facreto-servicios`: los formularios guardan en `servicios.json` (contrato nuevo) y la página Contratos ETAPA sigue mostrando el contrato anterior de 23 enlaces (`contracts/*.json`); son fuentes separadas | Implementación en curso (Fase 1A) | [decisiones/2026-12-14_base_servicios.md](docs/decisiones/2026-12-14_base_servicios.md) |
+| 2026-12-30 | Modelo de servicios v2: ubicaciones (modelo general), planes, proveedor, contrato y equipos como tablas propias; importación única de los 96 servicios comprobada contra el informe de pago. Complementa la decisión del 2026-12-14 | Acordado; paso 1 hecho (proveedores, contratos y ubicaciones) | [decisiones/2026-12-30_modelo_servicios_v2.md](docs/decisiones/2026-12-30_modelo_servicios_v2.md) |
 
 ---
 

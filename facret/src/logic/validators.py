@@ -33,6 +33,40 @@ def format_digits(text: str, max_len: int = 6) -> str:
     return re.sub(r"\D", "", text or "")[:max_len]
 
 
+def normalize_process_code(text: str) -> str:
+    """Código de proceso del contrato (ej: RE-CEP-EMOVEP-2026-03): mayúsculas, letras, números y guiones."""
+    return re.sub(r"[^A-Za-z0-9\-]", "", text or "").upper()
+
+
+def format_ruc_input(text: str) -> str:
+    """El RUC ecuatoriano tiene 13 dígitos."""
+    return format_digits(text, 13)
+
+
+def validate_ruc(text: str) -> Optional[str]:
+    if not text:
+        return None
+    if not re.fullmatch(r"\d{13}", text):
+        return "El RUC tiene 13 dígitos"
+    return None
+
+
+def format_money_input(text: str, max_decimals: int = 2) -> str:
+    """Un valor en dólares: dígitos y un solo punto decimal (la coma se toma como punto)."""
+    cleaned = re.sub(r"[^0-9.,]", "", text or "").replace(",", ".")
+    whole, dot, fraction = cleaned.partition(".")
+    fraction = fraction.replace(".", "")[:max_decimals]
+    return whole + (dot + fraction if dot else "")
+
+
+def validate_money(text: str) -> Optional[str]:
+    if not text:
+        return None
+    if not re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return "Valor con punto decimal, ej: 1500.50"
+    return None
+
+
 # ── Fechas ─────────────────────────────────────────────────────────────────
 
 def format_date_input(text: str) -> str:

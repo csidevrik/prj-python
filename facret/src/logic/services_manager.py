@@ -5,9 +5,24 @@ Almacena servicios del contrato con estructura flexible para INTERNET, DATOS, HO
 
 import json
 import os
+import re
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, List, Any
+
+# Tipos de ubicación (se guardan tal cual en `ubicaciones`). «Agencia» es uno más: el modelo es general.
+UBICACION_TIPOS = (
+    "agencia", "sede", "centro de datos", "radar", "parada inteligente", "nodo de proveedor",
+)
+CONTRATO_ESTADOS = ("vigente", "finalizado")
+
+
+def _normalize_name(text: str) -> str:
+    """Nombre para comparar: sin tildes, sin espacios repetidos y sin distinguir mayúsculas."""
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", text).strip().casefold()
 
 
 DEFAULT_GROUPS = [
@@ -73,6 +88,9 @@ class ServicesManager:
             )
 
         self.grupos = []
+        self.proveedores = []
+        self.contratos = []
+        self.ubicaciones = []
         self.servicios = []
         self.eventos = []
         self.pendientes = []
@@ -94,6 +112,9 @@ class ServicesManager:
             "servicio_fin": "2029-09-06",
         }
         self.grupos = [dict(g) for g in DEFAULT_GROUPS]
+        self.proveedores = []
+        self.contratos = []
+        self.ubicaciones = []
         self.servicios = []
         self.eventos = []
         self.pendientes = []
@@ -113,6 +134,10 @@ class ServicesManager:
             self.metadata = data.get("metadata", {})
             # Archivos anteriores a la tabla de grupos: se precarga G1–G5
             self.grupos = data.get("grupos") or [dict(g) for g in DEFAULT_GROUPS]
+            # Archivos anteriores al modelo v2 no traen estas tablas: empiezan vacías
+            self.proveedores = data.get("proveedores", [])
+            self.contratos = data.get("contratos", [])
+            self.ubicaciones = data.get("ubicaciones", [])
             self.servicios = data.get("servicios", [])
             self.eventos = data.get("eventos", [])
             self.pendientes = data.get("pendientes", [])
@@ -130,6 +155,9 @@ class ServicesManager:
             data = {
                 "metadata": self.metadata,
                 "grupos": self.grupos,
+                "proveedores": self.proveedores,
+                "contratos": self.contratos,
+                "ubicaciones": self.ubicaciones,
                 "servicios": self.servicios,
                 "eventos": self.eventos,
                 "pendientes": self.pendientes,
@@ -142,6 +170,152 @@ class ServicesManager:
             return True, f"Guardado en {self.ruta_servicios}"
         except Exception as e:
             return False, f"Error guardando: {e}"
+
+    # ── Proveedores, contratos y ubicaciones (modelo v2) ───────────────────
+
+    @staticmethod
+    def _next_id(prefix: str, items: List[Dict]) -> str:
+        """Siguiente id con prefijo, ej: UBI001, UBI002… (no reutiliza números ya usados)."""
+        numbers = [
+            int(i["id"][len(prefix):]) for i in items
+            if str(i.get("id", "")).startswith(prefix) and i["id"][len(prefix):].isdigit()
+        ]
+        return f"{prefix}{max(numbers, default=0) + 1:03d}"
+
+    def get_proveedores(self) -> List[Dict]:
+        return list(self.proveedores)
+
+    def get_proveedor(self, proveedor_id: str) -> Optional[Dict]:
+        return next((p for p in self.proveedores if p["id"] == proveedor_id), None)
+
+    def add_proveedor(
+        self,
+        razon_social: str,
+        ruc: Optional[str] = None,
+        direccion: Optional[str] = None,
+        nombre_sercop: Optional[str] = None,
+        contacto: Optional[str] = None,
+    ) -> tuple[bool, str]:
+        """Agrega un proveedor (el contratista). Se rechaza el que repite razón social o RUC."""
+        nombre = _normalize_name(razon_social)
+        if not nombre:
+            return False, "La razón social es obligatoria"
+        for p in self.proveedores:
+            if _normalize_name(p["razon_social"]) == nombre:
+                return False, f"El proveedor {p['razon_social']} ya existe"
+            if ruc and p.get("ruc") == ruc:
+                return False, f"El RUC {ruc} ya está registrado ({p['razon_social']})"
+        self.proveedores.append({
+            "id": self._next_id("PRV", self.proveedores),
+            "razon_social": razon_social,
+            "ruc": ruc,
+            "direccion": direccion,
+            "nombre_sercop": nombre_sercop,
+            "contacto": contacto,
+            "fecha_creacion": datetime.now().isoformat(),
+        })
+        return True, f"Proveedor {razon_social} agregado"
+
+    def get_contratos(self) -> List[Dict]:
+        return list(self.contratos)
+
+    def get_contrato(self, contrato_id: str) -> Optional[Dict]:
+        return next((c for c in self.contratos if c["id"] == contrato_id), None)
+
+    def add_contrato(
+        self,
+        codigo: str,
+        fecha_inicio: str,
+        fecha_fin: str,
+        proveedor_id: str,
+        objeto: Optional[str] = None,
+        nut: Optional[str] = None,
+        monto: Optional[float] = None,
+        fecha_suscripcion: Optional[str] = None,
+        plazo_dias: Optional[int] = None,
+        partida: Optional[str] = None,
+        estado: str = "vigente",
+    ) -> tuple[bool, str]:
+        """Agrega un contrato. La fecha final del contrato es la de todos sus servicios."""
+        if not codigo:
+            return False, "El código del contrato es obligatorio"
+        if any(c["codigo"] == codigo for c in self.contratos):
+            return False, f"El contrato {codigo} ya existe"
+        if not self.get_proveedor(proveedor_id):
+            return False, "El proveedor no existe: registra primero al proveedor"
+        if fecha_fin < fecha_inicio:
+            return False, "La fecha fin es anterior a la de inicio"
+        if estado not in CONTRATO_ESTADOS:
+            return False, f"Estado de contrato no válido: {estado}"
+        self.contratos.append({
+            "id": self._next_id("CTR", self.contratos),
+            "codigo": codigo,
+            "nut": nut,
+            "objeto": objeto,
+            "monto": monto,
+            "fecha_suscripcion": fecha_suscripcion,
+            "fecha_inicio": fecha_inicio,
+            "fecha_fin": fecha_fin,
+            "plazo_dias": plazo_dias,        # informativo: incluye los días de instalación
+            "proveedor_id": proveedor_id,
+            "partida": partida,
+            "estado": estado,
+            "certificaciones": [],           # una por año: {"anio", "certificacion", "compromiso"}
+            "fecha_creacion": datetime.now().isoformat(),
+        })
+        return True, f"Contrato {codigo} agregado"
+
+    def set_certificacion(
+        self, contrato_id: str, anio: int, certificacion: Optional[str], compromiso: Optional[str]
+    ) -> tuple[bool, str]:
+        """Pone (o reemplaza) la certificación presupuestaria y el registro de compromiso de un año."""
+        contrato = self.get_contrato(contrato_id)
+        if not contrato:
+            return False, "El contrato no existe"
+        contrato["certificaciones"] = [c for c in contrato["certificaciones"] if c["anio"] != anio]
+        contrato["certificaciones"].append(
+            {"anio": anio, "certificacion": certificacion, "compromiso": compromiso}
+        )
+        contrato["certificaciones"].sort(key=lambda c: c["anio"])
+        return True, f"Certificación {anio} guardada"
+
+    def get_ubicaciones(self, tipo: Optional[str] = None) -> List[Dict]:
+        return [u for u in self.ubicaciones if tipo is None or u["tipo"] == tipo]
+
+    def get_ubicacion(self, ubicacion_id: str) -> Optional[Dict]:
+        return next((u for u in self.ubicaciones if u["id"] == ubicacion_id), None)
+
+    def add_ubicacion(
+        self,
+        nombre: str,
+        tipo: str,
+        calle_principal: Optional[str] = None,
+        calle_secundaria: Optional[str] = None,
+        gps: Optional[str] = None,
+        notas: Optional[str] = None,
+    ) -> tuple[bool, str]:
+        """Agrega una ubicación (sitio). El nombre no se repite: «México» y «MEXICO» son el mismo."""
+        clave = _normalize_name(nombre)
+        if not clave:
+            return False, "El nombre de la ubicación es obligatorio"
+        if tipo not in UBICACION_TIPOS:
+            return False, f"Tipo de ubicación no válido: {tipo}"
+        for u in self.ubicaciones:
+            if _normalize_name(u["nombre"]) == clave:
+                return False, f"La ubicación {u['nombre']} ya existe ({u['id']})"
+        self.ubicaciones.append({
+            "id": self._next_id("UBI", self.ubicaciones),
+            "nombre": nombre,
+            "tipo": tipo,
+            "calle_principal": calle_principal,
+            "calle_secundaria": calle_secundaria,
+            "gps": gps,
+            "notas": notas,
+            "fecha_creacion": datetime.now().isoformat(),
+        })
+        return True, f"Ubicación {nombre} agregada"
+
+    # ── Servicios ──────────────────────────────────────────────────────────
 
     def add_housing(
         self,
